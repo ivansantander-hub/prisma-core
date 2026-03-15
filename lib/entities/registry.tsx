@@ -50,11 +50,15 @@ export const entityRegistry: Record<string, EntityConfig> = {
       const id = row.id != null ? String(row.id) : "";
       return name ? `${name} (${email})` : email || id;
     },
+    softDeleteField: "deleted",
+    entityTypeForAudit: "User",
     columns: [
       { field: "id", headerName: "ID", width: 120 },
       { field: "email", headerName: "Email", flex: 1, minWidth: 200 },
       { field: "name", headerName: "Nombre", flex: 1, minWidth: 180 },
       { field: "role", headerName: "Rol", width: 120 },
+      { field: "createdById", headerName: "Creado por", width: 120 },
+      { field: "updatedById", headerName: "Actualizado por", width: 120 },
       {
         field: "createdAt",
         headerName: "Creado",
@@ -62,6 +66,14 @@ export const entityRegistry: Record<string, EntityConfig> = {
         type: "dateTime",
         valueFormatter: dateTimeFormatter,
       },
+      {
+        field: "updatedAt",
+        headerName: "Actualizado",
+        width: 180,
+        type: "dateTime",
+        valueFormatter: dateTimeFormatter,
+      },
+      { field: "deleted", headerName: "Eliminado", width: 100 },
     ],
   },
 

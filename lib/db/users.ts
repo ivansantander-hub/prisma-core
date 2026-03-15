@@ -1,11 +1,27 @@
 /**
  * Servicio de usuarios (replicable).
- * Operaciones con transacción para consistencia y opcional audit.
+ * Auditoría completa (oldValues/newValues), createdById/updatedById, soft delete.
  */
 
-import type { User } from "@/generated/client";
+import type { Prisma, User } from "@/generated/client";
 import type { PrismaTransaction } from "./transaction";
 import { createAuditLog } from "./audit";
+
+const SOFT_DELETE_FIELD = "deleted";
+
+function userToJson(u: User): Record<string, unknown> {
+  return {
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    role: u.role,
+    createdAt: u.createdAt.toISOString(),
+    updatedAt: u.updatedAt.toISOString(),
+    createdById: u.createdById,
+    updatedById: u.updatedById,
+    deleted: u.deleted,
+  };
+}
 
 export type CreateUserInput = {
   email: string;
@@ -23,11 +39,43 @@ export async function createUser(
   input: CreateUserInput,
   options?: { auditUserId?: string; ip?: string; userAgent?: string }
 ): Promise<User> {
+  const email = input.email.trim();
+  const existingDeleted = await tx.user.findFirst({
+    where: { email, [SOFT_DELETE_FIELD]: true },
+  });
+
+  if (existingDeleted) {
+    const previous = existingDeleted;
+    const user = await tx.user.update({
+      where: { id: previous.id },
+      data: {
+        email,
+        name: input.name ?? previous.name,
+        role: input.role ?? previous.role,
+        [SOFT_DELETE_FIELD]: false,
+        updatedById: options?.auditUserId ?? null,
+      },
+    });
+    await createAuditLog(tx, {
+      action: "RESTORE",
+      entityType: "User",
+      entityId: user.id,
+      userId: options?.auditUserId ?? null,
+      oldValues: userToJson(previous) as Prisma.InputJsonValue,
+      newValues: userToJson(user) as Prisma.InputJsonValue,
+      metadata: { reason: "Create with same unique key (email); restored soft-deleted row" } as Prisma.InputJsonValue,
+      ip: options?.ip ?? null,
+      userAgent: options?.userAgent ?? null,
+    });
+    return user;
+  }
+
   const user = await tx.user.create({
     data: {
-      email: input.email,
+      email,
       name: input.name ?? null,
       role: input.role ?? "Viewer",
+      createdById: options?.auditUserId ?? null,
     },
   });
   await createAuditLog(tx, {
@@ -35,7 +83,7 @@ export async function createUser(
     entityType: "User",
     entityId: user.id,
     userId: options?.auditUserId ?? null,
-    metadata: { email: input.email },
+    newValues: userToJson(user) as Prisma.InputJsonValue,
     ip: options?.ip ?? null,
     userAgent: options?.userAgent ?? null,
   });
@@ -48,11 +96,14 @@ export async function updateUser(
   input: UpdateUserInput,
   options?: { auditUserId?: string; ip?: string; userAgent?: string }
 ): Promise<User> {
+  const previous = await tx.user.findUnique({ where: { id } });
+  if (!previous) throw new Error("User not found");
   const user = await tx.user.update({
     where: { id },
     data: {
       ...(input.name !== undefined && { name: input.name }),
       ...(input.role !== undefined && { role: input.role }),
+      updatedById: options?.auditUserId ?? null,
     },
   });
   await createAuditLog(tx, {
@@ -60,25 +111,33 @@ export async function updateUser(
     entityType: "User",
     entityId: user.id,
     userId: options?.auditUserId ?? null,
-    metadata: input,
+    oldValues: userToJson(previous) as Prisma.InputJsonValue,
+    newValues: userToJson(user) as Prisma.InputJsonValue,
     ip: options?.ip ?? null,
     userAgent: options?.userAgent ?? null,
   });
   return user;
 }
 
+/** Soft delete: pone deleted=true. Audit con oldValues del registro. */
 export async function deleteUser(
   tx: PrismaTransaction,
   id: string,
   options?: { auditUserId?: string; ip?: string; userAgent?: string }
 ): Promise<User> {
-  const user = await tx.user.delete({ where: { id } });
+  const previous = await tx.user.findUnique({ where: { id } });
+  if (!previous) throw new Error("User not found");
+  const user = await tx.user.update({
+    where: { id },
+    data: { [SOFT_DELETE_FIELD]: true, updatedById: options?.auditUserId ?? null },
+  });
   await createAuditLog(tx, {
-    action: "DELETE",
+    action: "SOFT_DELETE",
     entityType: "User",
     entityId: user.id,
     userId: options?.auditUserId ?? null,
-    metadata: { email: user.email },
+    oldValues: userToJson(previous) as Prisma.InputJsonValue,
+    newValues: userToJson(user) as Prisma.InputJsonValue,
     ip: options?.ip ?? null,
     userAgent: options?.userAgent ?? null,
   });

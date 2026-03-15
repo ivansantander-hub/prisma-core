@@ -11,6 +11,10 @@ export type CreateAuditLogInput = {
   entityType: string;
   entityId?: string | null;
   userId?: string | null;
+  /** Estado anterior (UPDATE, DELETE, SOFT_DELETE) */
+  oldValues?: Prisma.InputJsonValue;
+  /** Estado nuevo (CREATE, UPDATE) */
+  newValues?: Prisma.InputJsonValue;
   metadata?: Prisma.InputJsonValue;
   ip?: string | null;
   userAgent?: string | null;
@@ -26,6 +30,8 @@ export async function createAuditLog(
       entityType: input.entityType,
       entityId: input.entityId ?? null,
       userId: input.userId ?? null,
+      oldValues: input.oldValues ?? undefined,
+      newValues: input.newValues ?? undefined,
       metadata: input.metadata ?? undefined,
       ip: input.ip ?? null,
       userAgent: input.userAgent ?? null,

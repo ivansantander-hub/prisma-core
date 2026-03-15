@@ -1,13 +1,15 @@
 -- CreateSchema: nucleo del sistema en schema separado
 CREATE SCHEMA IF NOT EXISTS "prisma_core";
 
--- CreateTable: audit_log en prisma_core
+-- CreateTable: audit_log en prisma_core (incl. oldValues/newValues si ya existen en public)
 CREATE TABLE "prisma_core"."audit_log" (
     "id" TEXT NOT NULL,
     "action" TEXT NOT NULL,
     "entityType" TEXT NOT NULL,
     "entityId" TEXT,
     "userId" TEXT,
+    "oldValues" JSONB,
+    "newValues" JSONB,
     "metadata" JSONB,
     "ip" TEXT,
     "userAgent" TEXT,
@@ -16,14 +18,17 @@ CREATE TABLE "prisma_core"."audit_log" (
     CONSTRAINT "audit_log_pkey" PRIMARY KEY ("id")
 );
 
--- Migrar datos desde public (prisma_core_audit_log si existe, si no AuditLog)
+-- Migrar datos desde public (prisma_core_audit_log puede tener oldValues/newValues por 15194157)
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'prisma_core_audit_log') THEN
-    INSERT INTO prisma_core.audit_log SELECT * FROM public.prisma_core_audit_log;
+    INSERT INTO prisma_core.audit_log (id, action, "entityType", "entityId", "userId", "oldValues", "newValues", metadata, ip, "userAgent", "createdAt")
+    SELECT id, action, "entityType", "entityId", "userId", "oldValues", "newValues", metadata, ip, "userAgent", "createdAt"
+    FROM public.prisma_core_audit_log;
     DROP TABLE public.prisma_core_audit_log;
   ELSIF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'AuditLog') THEN
-    INSERT INTO prisma_core.audit_log SELECT * FROM public."AuditLog";
+    INSERT INTO prisma_core.audit_log (id, action, "entityType", "entityId", "userId", metadata, ip, "userAgent", "createdAt")
+    SELECT id, action, "entityType", "entityId", "userId", metadata, ip, "userAgent", "createdAt" FROM public."AuditLog";
     DROP TABLE public."AuditLog";
   END IF;
 END $$;
@@ -33,7 +38,7 @@ CREATE INDEX "audit_log_userId_idx" ON "prisma_core"."audit_log"("userId");
 CREATE INDEX "audit_log_action_idx" ON "prisma_core"."audit_log"("action");
 CREATE INDEX "audit_log_createdAt_idx" ON "prisma_core"."audit_log"("createdAt");
 
--- CreateTable: entity_config en prisma_core
+-- CreateTable: entity_config en prisma_core (incl. softDelete si ya existen en public)
 CREATE TABLE "prisma_core"."entity_config" (
     "id" TEXT NOT NULL,
     "entityKey" TEXT NOT NULL,
@@ -44,6 +49,8 @@ CREATE TABLE "prisma_core"."entity_config" (
     "createEnabled" BOOLEAN NOT NULL DEFAULT false,
     "editEnabled" BOOLEAN NOT NULL DEFAULT false,
     "deleteEnabled" BOOLEAN NOT NULL DEFAULT false,
+    "softDeleteEnabled" BOOLEAN NOT NULL DEFAULT false,
+    "softDeleteField" TEXT,
     "createFields" JSONB,
     "editFields" JSONB,
     "sortOrder" INTEGER NOT NULL DEFAULT 0,
@@ -80,11 +87,13 @@ CREATE TABLE "prisma_core"."column_config" (
 CREATE UNIQUE INDEX "column_config_entityKey_field_key" ON "prisma_core"."column_config"("entityKey", "field");
 CREATE INDEX "column_config_entityKey_idx" ON "prisma_core"."column_config"("entityKey");
 
--- Migrar entity_config y column_config desde public si existen
+-- Migrar entity_config y column_config desde public (entity_config puede tener softDelete*)
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'prisma_core_entity_config') THEN
-    INSERT INTO prisma_core.entity_config SELECT * FROM public.prisma_core_entity_config;
+    INSERT INTO prisma_core.entity_config (id, "entityKey", title, "apiUrl", "exportUrl", "searchPlaceholder", "createEnabled", "editEnabled", "deleteEnabled", "softDeleteEnabled", "softDeleteField", "createFields", "editFields", "sortOrder", "createdAt", "updatedAt")
+    SELECT id, "entityKey", title, "apiUrl", "exportUrl", "searchPlaceholder", "createEnabled", "editEnabled", "deleteEnabled", COALESCE("softDeleteEnabled", false), "softDeleteField", "createFields", "editFields", "sortOrder", "createdAt", "updatedAt"
+    FROM public.prisma_core_entity_config;
   END IF;
   IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'prisma_core_column_config') THEN
     INSERT INTO prisma_core.column_config SELECT * FROM public.prisma_core_column_config;

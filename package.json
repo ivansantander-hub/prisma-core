@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
+    "dev:prod": "pnpm run build && next start",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
@@ -19,6 +20,7 @@
     "@mui/icons-material": "^7.3.9",
     "@mui/material": "^7.3.9",
     "@mui/x-data-grid-pro": "^8.27.5",
+    "@mui/x-license": "^8.26.0",
     "@prisma/adapter-pg": "^7.5.0",
     "@prisma/client": "^7.5.0",
     "dotenv": "^17.3.1",

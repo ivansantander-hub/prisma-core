@@ -41,7 +41,7 @@ export async function PATCH(
     const { name, role } = body as { name?: string; role?: string };
     const { ip, userAgent } = getRequestContext(request);
     const user = await runInTransaction((tx) =>
-      updateUser(tx, id, { name, role }, { ip, userAgent })
+      updateUser(tx, id, { name, role }, { ip: ip ?? undefined, userAgent: userAgent ?? undefined })
     );
     return NextResponse.json(user);
   } catch (e) {
@@ -74,7 +74,7 @@ export async function DELETE(
     const { id } = await params;
     const { ip, userAgent } = getRequestContext(request);
     const user = await runInTransaction((tx) =>
-      deleteUser(tx, id, { ip, userAgent })
+      deleteUser(tx, id, { ip: ip ?? undefined, userAgent: userAgent ?? undefined })
     );
     return NextResponse.json(user);
   } catch (e) {

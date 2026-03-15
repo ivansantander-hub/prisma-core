@@ -7,6 +7,7 @@ import type { EntityConfig } from "./types";
 import type { GridColDef } from "@mui/x-data-grid-pro";
 import { getEntityConfig, getEntityKeys } from "./registry";
 import { getFieldSpecForColumn } from "./fieldSpecFromColumn";
+import { isSystemAuditField } from "./constants";
 import { prisma } from "@/lib/db";
 
 const dateTimeFormatter = (value: unknown) =>
@@ -35,6 +36,8 @@ export type EntityConfigDto = {
   createEnabled: boolean;
   editEnabled: boolean;
   deleteEnabled: boolean;
+  softDeleteEnabled?: boolean;
+  softDeleteField?: string | null;
   createFields: unknown;
   editFields: unknown;
   columns: ColumnConfigDto[];
@@ -52,7 +55,7 @@ function columnConfigToGridColDef(c: ColumnConfigDto): GridColDef {
     type: c.type === "dateTime" ? "dateTime" : undefined,
   };
   if (c.type === "dateTime") {
-    col.valueFormatter = (params) => dateTimeFormatter(params?.value);
+    col.valueFormatter = (params: { value?: unknown }) => dateTimeFormatter(params?.value);
   }
   return col;
 }
@@ -95,6 +98,8 @@ export async function getEntityConfigFromDb(
     createEnabled: entity.createEnabled,
     editEnabled: entity.editEnabled,
     deleteEnabled: entity.deleteEnabled,
+    softDeleteEnabled: entity.softDeleteEnabled,
+    softDeleteField: entity.softDeleteField,
     createFields: entity.createFields,
     editFields: entity.editFields,
     columns,
@@ -141,6 +146,8 @@ export async function ensureEntityConfigFromRegistry(
       createEnabled: registry.createEnabled,
       editEnabled: registry.editEnabled,
       deleteEnabled: registry.deleteEnabled,
+      softDeleteEnabled: false,
+      softDeleteField: registry.softDeleteField ?? null,
       createFields: registry.createFields as object,
       editFields: registry.editFields as object,
       sortOrder: 0,
@@ -191,14 +198,16 @@ export function mergeEntityConfigWithRegistry(
     .map(columnConfigToGridColDef);
 
   const editableColumns = dto.columns
-    .filter((c) => c.editable)
+    .filter((c) => c.editable && !isSystemAuditField(c.field))
     .sort((a, b) => a.position - b.position);
   const editFields = editableColumns.map((c) =>
     getFieldSpecForColumn(c, registryConfig)
   );
   const editableFieldSet = new Set(editableColumns.map((c) => c.field));
   const createFields = Array.isArray(registryConfig.createFields)
-    ? registryConfig.createFields.filter((f) => editableFieldSet.has(f.name))
+    ? registryConfig.createFields.filter(
+        (f) => editableFieldSet.has(f.name) && !isSystemAuditField(f.name)
+      )
     : registryConfig.createFields;
 
   return {
@@ -211,6 +220,8 @@ export function mergeEntityConfigWithRegistry(
     createEnabled: dto.createEnabled,
     editEnabled: dto.editEnabled,
     deleteEnabled: dto.deleteEnabled,
+    softDeleteEnabled: dto.softDeleteEnabled ?? !!registryConfig.softDeleteField,
+    softDeleteField: dto.softDeleteField ?? registryConfig.softDeleteField,
     columns: columnsFromDto.length > 0 ? columnsFromDto : registryConfig.columns,
     createFields,
     editFields,

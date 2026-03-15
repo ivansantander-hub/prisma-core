@@ -12,18 +12,28 @@ datasource db {
 }
 
 // ---------------------------------------------------------------------------
-// Usuarios (tabla base)
+// Usuarios (tabla base). Campos de auditoría: createdById, updatedById.
+// El campo "deleted" forma parte de cada modelo de entidad; desde el modal de
+// configuración se decide si la entidad usa soft delete (eliminar = deleted true).
 // ---------------------------------------------------------------------------
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  role      String   @default("Viewer") // Admin | Editor | Viewer | Guest
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String    @id @default(cuid())
+  email       String    @unique
+  name        String?
+  role        String    @default("Viewer") // Admin | Editor | Viewer | Guest
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  createdById String?
+  createdBy   User?     @relation("CreatedBy", fields: [createdById], references: [id])
+  updatedById String?
+  updatedBy   User?     @relation("UpdatedBy", fields: [updatedById], references: [id])
+  deleted     Boolean   @default(false) // soft delete: activo si en entity_config softDeleteEnabled=true
+  createdUsers User[]   @relation("CreatedBy")
+  updatedUsers User[]   @relation("UpdatedBy")
 
   @@index([email])
   @@index([createdAt])
+  @@index([deleted])
   @@schema("public")
 }
 
@@ -32,11 +42,13 @@ model User {
 // ---------------------------------------------------------------------------
 model PrismaCoreAuditLog {
   id         String   @id @default(cuid())
-  action     String   // e.g. CREATE, UPDATE, DELETE, LOGIN
-  entityType String   // e.g. User, PrismaCoreAuditLog
+  action     String   // CREATE | UPDATE | DELETE | SOFT_DELETE | LOGIN
+  entityType String
   entityId   String?
   userId     String?
-  metadata   Json?    // payload adicional (request path, body hash, etc.)
+  oldValues  Json?    // estado anterior (UPDATE/DELETE/SOFT_DELETE)
+  newValues  Json?    // estado nuevo (CREATE/UPDATE)
+  metadata   Json?    // payload adicional
   ip         String?
   userAgent  String?
   createdAt  DateTime @default(now())
@@ -54,17 +66,19 @@ model PrismaCoreAuditLog {
 // ---------------------------------------------------------------------------
 model PrismaCoreEntityConfig {
   id                String   @id @default(cuid())
-  entityKey         String   @unique // "users", "audit-logs", "grid"
+  entityKey         String   @unique
   title             String
   apiUrl            String
   exportUrl         String?
-  searchPlaceholder  String?
+  searchPlaceholder String?
   createEnabled     Boolean  @default(false)
   editEnabled       Boolean  @default(false)
   deleteEnabled     Boolean  @default(false)
-  createFields      Json?    // array de { name, label, type, required?, options? }
+  softDeleteEnabled Boolean  @default(false) // si true, delete pone deleted=true
+  softDeleteField   String?  // nombre del campo booleano, ej. "deleted"
+  createFields      Json?
   editFields        Json?
-  sortOrder         Int      @default(0) // orden en navegación / lista
+  sortOrder         Int      @default(0)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   columns           PrismaCoreColumnConfig[]

@@ -16,8 +16,12 @@ export async function GET(request: NextRequest) {
     const sortParam = searchParams.get("sort");
     const filterParam = searchParams.get("filter");
     const search = (searchParams.get("search") ?? "").trim().toLowerCase();
+    const includeDeleted = searchParams.get("includeDeleted") === "true";
 
     const where: Prisma.UserWhereInput = {};
+    if (!includeDeleted) {
+      where.deleted = false;
+    }
     if (search) {
       where.OR = [
         { email: { contains: search, mode: "insensitive" } },
@@ -68,7 +72,21 @@ export async function GET(request: NextRequest) {
       prisma.user.count({ where }),
     ]);
 
-    return NextResponse.json({ rows, rowCount });
+    const serialized = {
+      rows: rows.map((u) => ({
+        id: u.id,
+        email: u.email,
+        name: u.name,
+        role: u.role,
+        createdAt: u.createdAt.toISOString(),
+        updatedAt: u.updatedAt.toISOString(),
+        createdById: u.createdById,
+        updatedById: u.updatedById,
+        deleted: u.deleted,
+      })),
+      rowCount: Number(rowCount),
+    };
+    return NextResponse.json(serialized);
   } catch (e) {
     console.error(e);
     const code = e && typeof e === "object" && "code" in e ? (e as { code: string }).code : null;
@@ -97,7 +115,7 @@ export async function POST(request: NextRequest) {
     }
     const { ip, userAgent } = getRequestContext(request);
     const user = await runInTransaction((tx) =>
-      createUser(tx, { email: email.trim(), name: name ?? null, role }, { ip, userAgent })
+      createUser(tx, { email: email.trim(), name: name ?? null, role }, { ip: ip ?? undefined, userAgent: userAgent ?? undefined })
     );
     return NextResponse.json(user, { status: 201 });
   } catch (e) {

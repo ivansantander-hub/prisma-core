@@ -12,9 +12,12 @@ import { DataGridContainer } from "@/components/atoms/DataGridContainer";
 import { DataGridToolbar } from "@/components/molecules/DataGridToolbar";
 import type { ServerGridGetRowsResponse } from "@/lib/serverGridTypes";
 
-/** Parámetros que MUI envía a getRows (paginationModel puede ser undefined) */
+/** Parámetros que MUI envía a getRows. Puede usar paginationModel O start/end según modo. */
 interface GridGetRowsParams {
   paginationModel?: { page: number; pageSize: number };
+  /** Paginación por índice (usado en lazy loading o por el core del grid) */
+  start?: number;
+  end?: number;
   sortModel?: Array<{ field: string; sort: "asc" | "desc" }>;
   filterModel?: {
     items: Array<{ field: string; operator: string; value?: unknown }>;
@@ -23,20 +26,17 @@ interface GridGetRowsParams {
 }
 
 export interface ServerDataGridProps<R extends GridValidRowModel = GridValidRowModel> {
-  /** Definición de columnas */
   columns: GridColDef<R>[];
-  /** URL base del API que devuelve { rows, rowCount }. Se llama con query params. */
   apiUrl: string;
-  /** Altura del contenedor */
   height?: number | string;
-  /** Mostrar barra de búsqueda (quick filter) que se envía al servidor */
   showToolbar?: boolean;
-  /** Placeholder del campo de búsqueda */
   searchPlaceholder?: string;
-  /** Tamaños de página permitidos */
   pageSizeOptions?: number[];
-  /** URL para exportar Excel (GET, mismos params search/sort/filter). Por defecto apiUrl + '/export'. */
   exportExcelUrl?: string;
+  /** Incluir filas soft-deleted en la lista (solo admin). Se envía ?includeDeleted=true al API. */
+  includeDeleted?: boolean;
+  /** Nombre del campo booleano que indica fila eliminada (ej. "deleted"). Esas filas se muestran sombreadas. */
+  deletedRowField?: string;
 }
 
 /**
@@ -51,6 +51,8 @@ export function ServerDataGrid<R extends GridValidRowModel = GridValidRowModel>(
   searchPlaceholder = "Buscar…",
   pageSizeOptions = [10, 25, 50, 100],
   exportExcelUrl = `${apiUrl.replace(/\/$/, "")}/export`,
+  includeDeleted = false,
+  deletedRowField,
 }: ServerDataGridProps<R>) {
   const [quickFilter, setQuickFilter] = React.useState("");
   const apiRef = useGridApiRef();
@@ -60,12 +62,25 @@ export function ServerDataGrid<R extends GridValidRowModel = GridValidRowModel>(
       getRows: async (
         params: GridGetRowsParams
       ): Promise<ServerGridGetRowsResponse<R>> => {
-        const paginationModel = params.paginationModel ?? { page: 0, pageSize: 25 };
+        let page: number;
+        let pageSize: number;
+        if (
+          typeof params.start === "number" &&
+          typeof params.end === "number" &&
+          params.end >= params.start
+        ) {
+          pageSize = params.end - params.start + 1;
+          page = Math.floor(params.start / pageSize);
+        } else {
+          const pm = params.paginationModel ?? { page: 0, pageSize: 25 };
+          page = pm.page;
+          pageSize = pm.pageSize;
+        }
         const sortModel = params.sortModel ?? [];
         const filterModel = params.filterModel ?? { items: [] };
         const searchParams = new URLSearchParams();
-        searchParams.set("page", String(paginationModel.page));
-        searchParams.set("pageSize", String(paginationModel.pageSize));
+        searchParams.set("page", String(page));
+        searchParams.set("pageSize", String(pageSize));
         if (sortModel.length > 0) {
           searchParams.set(
             "sort",
@@ -78,21 +93,33 @@ export function ServerDataGrid<R extends GridValidRowModel = GridValidRowModel>(
         if (quickFilter.trim()) {
           searchParams.set("search", quickFilter.trim());
         }
+        if (includeDeleted) {
+          searchParams.set("includeDeleted", "true");
+        }
         const res = await fetch(`${apiUrl}?${searchParams.toString()}`);
-        if (!res.ok) throw new Error("Error al cargar datos");
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error((err as { error?: string }).error ?? "Error al cargar datos");
+        }
         const data = (await res.json()) as ServerGridGetRowsResponse<R>;
-        return { rows: data.rows, rowCount: data.rowCount };
+        const rows = Array.isArray(data.rows) ? data.rows : [];
+        const rowCount = typeof data.rowCount === "number" ? data.rowCount : rows.length;
+        return { rows, rowCount };
       },
     }),
-    [apiUrl, quickFilter]
+    [apiUrl, quickFilter, includeDeleted]
   );
 
+  // Disparar carga inicial y al cambiar búsqueda; el grid puede no llamar getRows al montar
   React.useEffect(() => {
-    const api = apiRef.current;
-    if (api?.dataSource?.fetchRows) {
-      api.dataSource.fetchRows();
-    }
-  }, [quickFilter, apiRef]);
+    const t = setTimeout(() => {
+      const api = apiRef.current;
+      if (api?.dataSource?.fetchRows) {
+        api.dataSource.fetchRows();
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, [quickFilter, includeDeleted]);
 
   const getExportParams = React.useCallback(() => {
     const api = apiRef.current as unknown as {
@@ -141,6 +168,8 @@ export function ServerDataGrid<R extends GridValidRowModel = GridValidRowModel>(
           apiRef={apiRef}
           columns={columns}
           dataSource={dataSource as any}
+          lazyLoading
+          getRowId={(row) => (row as { id?: string | number }).id ?? String(Math.random())}
           pagination
           pageSizeOptions={pageSizeOptions}
           initialState={{
@@ -148,6 +177,28 @@ export function ServerDataGrid<R extends GridValidRowModel = GridValidRowModel>(
           }}
           disableRowSelectionOnClick
           autoHeight={false}
+          onDataSourceError={(err) => {
+            console.error("[ServerDataGrid] dataSource error:", err);
+          }}
+          getRowClassName={
+            deletedRowField
+              ? (params) =>
+                  (params.row as Record<string, unknown>)[deletedRowField]
+                    ? "row-deleted"
+                    : ""
+              : undefined
+          }
+          sx={[
+            deletedRowField
+              ? {
+                  "& .row-deleted": {
+                    opacity: 0.65,
+                    fontStyle: "italic",
+                    backgroundColor: "action.hover",
+                  },
+                }
+              : {},
+          ]}
         />
       </DataGridContainer>
       </Box>

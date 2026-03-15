@@ -45,6 +45,12 @@ export interface EntityConfig<TCreate = unknown, TUpdate = unknown> {
   updateSchema: z.ZodType<TUpdate>;
   /** Para confirmación de borrado: ej. (row) => row.email ?? row.id */
   getDeleteLabel: (row: Record<string, unknown>) => string;
+  /** Activado desde el modal de config: eliminar pone deleted=true en lugar de borrar. */
+  softDeleteEnabled?: boolean;
+  /** Nombre del campo booleano (ej. "deleted"). Debe existir en el modelo. */
+  softDeleteField?: string;
+  /** Tipo de entidad para audit log (ej. "User"). Si existe, se muestra botón Historial en acciones. */
+  entityTypeForAudit?: string;
 }
 
 export type EntityKey = string;

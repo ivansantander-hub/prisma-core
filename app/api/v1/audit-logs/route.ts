@@ -21,6 +21,10 @@ export async function GET(request: NextRequest) {
     const search = (searchParams.get("search") ?? "").trim().toLowerCase();
 
     const where: Prisma.PrismaCoreAuditLogWhereInput = {};
+    const entityType = searchParams.get("entityType")?.trim();
+    const entityId = searchParams.get("entityId")?.trim();
+    if (entityType) where.entityType = entityType;
+    if (entityId) where.entityId = entityId;
 
     if (search) {
       where.OR = [
@@ -80,7 +84,23 @@ export async function GET(request: NextRequest) {
       prisma.prismaCoreAuditLog.count({ where }),
     ]);
 
-    return NextResponse.json({ rows, rowCount });
+    const serialized = {
+      rows: rows.map((r) => ({
+        id: r.id,
+        action: r.action,
+        entityType: r.entityType,
+        entityId: r.entityId,
+        userId: r.userId,
+        oldValues: r.oldValues,
+        newValues: r.newValues,
+        metadata: r.metadata,
+        ip: r.ip,
+        userAgent: r.userAgent,
+        createdAt: r.createdAt.toISOString(),
+      })),
+      rowCount: Number(rowCount),
+    };
+    return NextResponse.json(serialized);
   } catch (e) {
     console.error(e);
     const code = e && typeof e === "object" && "code" in e ? (e as { code: string }).code : null;

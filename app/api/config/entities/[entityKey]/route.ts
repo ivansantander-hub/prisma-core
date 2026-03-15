@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   getEntityConfigFromDb,
   mergeEntityConfigWithRegistry,
+  ensureEntityConfigFromRegistry,
   type ColumnConfigDto,
 } from "@/lib/entities/configFromDb";
 import { getEntityKeys } from "@/lib/entities/registry";
@@ -59,6 +60,8 @@ export async function GET(
       createEnabled: merged.createEnabled,
       editEnabled: merged.editEnabled,
       deleteEnabled: merged.deleteEnabled,
+      softDeleteEnabled: merged.softDeleteEnabled ?? false,
+      softDeleteField: merged.softDeleteField ?? null,
       columns,
     });
   } catch (e) {
@@ -82,15 +85,23 @@ export async function PATCH(
       createEnabled: boolean;
       editEnabled: boolean;
       deleteEnabled: boolean;
+      softDeleteEnabled: boolean;
+      softDeleteField: string | null;
     }>;
-    const existing = await prisma.prismaCoreEntityConfig.findUnique({
+    let existing = await prisma.prismaCoreEntityConfig.findUnique({
       where: { entityKey },
     });
     if (!existing) {
-      return NextResponse.json(
-        { error: "Configuración de entidad no existe. Ejecute el seed." },
-        { status: 404 }
-      );
+      const created = await ensureEntityConfigFromRegistry(entityKey);
+      if (!created) {
+        return NextResponse.json(
+          { error: "Entidad no encontrada en el registry." },
+          { status: 404 }
+        );
+      }
+      existing = await prisma.prismaCoreEntityConfig.findUnique({
+        where: { entityKey },
+      });
     }
     const updated = await prisma.prismaCoreEntityConfig.update({
       where: { entityKey },
@@ -100,6 +111,8 @@ export async function PATCH(
         ...(body.createEnabled != null && { createEnabled: body.createEnabled }),
         ...(body.editEnabled != null && { editEnabled: body.editEnabled }),
         ...(body.deleteEnabled != null && { deleteEnabled: body.deleteEnabled }),
+        ...(body.softDeleteEnabled != null && { softDeleteEnabled: body.softDeleteEnabled }),
+        ...(body.softDeleteField !== undefined && { softDeleteField: body.softDeleteField }),
       },
     });
     return NextResponse.json(updated);

@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
     const filterParam = searchParams.get("filter");
     const search = (searchParams.get("search") ?? "").trim().toLowerCase();
 
-    const where: Prisma.UserWhereInput = {};
+    const where: Prisma.UserWhereInput = { deleted: false };
     if (search) {
       where.OR = [
         { email: { contains: search, mode: "insensitive" } },
@@ -84,7 +84,7 @@ export async function GET(request: NextRequest) {
     }) as Buffer;
 
     const filename = `usuarios-${new Date().toISOString().slice(0, 10)}.xlsx`;
-    return new NextResponse(buffer, {
+    return new NextResponse(new Uint8Array(buffer), {
       status: 200,
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

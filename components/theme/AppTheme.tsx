@@ -7,6 +7,7 @@ import {
   type PaletteMode,
 } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
+import { LicenseInfo } from "@mui/x-license";
 import { ColorModeProvider, useColorMode } from "./ColorModeContext";
 import { DashboardLayout } from "@/components/organisms/DashboardLayout";
 import { useToneStore } from "@/stores/useToneStore";
@@ -48,6 +49,7 @@ function getTheme(mode: PaletteMode, tone: Tone) {
       h5: { fontWeight: 600 },
       h6: { fontWeight: 600 },
     },
+    // MuiDataGrid es de @mui/x-data-grid-pro; el tipo de Theme no lo incluye
     components: {
       MuiPaper: {
         styleOverrides: {
@@ -88,11 +90,10 @@ function getTheme(mode: PaletteMode, tone: Tone) {
         styleOverrides: {
           root: {
             transition: "background-color 0.35s ease-out",
+            "& .MuiDataGrid-scrollShadow": { display: "none" },
             ...(isDark && {
               backgroundColor: palette.dataGridBgDark,
-              "& .MuiDataGrid-main": {
-                backgroundColor: palette.dataGridBgDark,
-              },
+              "& .MuiDataGrid-main": { backgroundColor: palette.dataGridBgDark },
               "& .MuiDataGrid-row, & .MuiDataGrid-cell": {
                 borderBottomColor: "rgba(255, 255, 255, 0.06)",
               },
@@ -104,9 +105,7 @@ function getTheme(mode: PaletteMode, tone: Tone) {
               backgroundColor: isDark ? palette.dataGridHeaderBgDark : "rgba(255, 255, 255, 0.82)",
               transition: "background-color 0.35s ease-out",
             },
-            "& .MuiDataGrid-virtualScroller": {
-              marginTop: "0 !important",
-            },
+            "& .MuiDataGrid-virtualScroller": { marginTop: "0 !important" },
           },
         },
       },
@@ -146,7 +145,7 @@ function getTheme(mode: PaletteMode, tone: Tone) {
           },
         },
       },
-    },
+    } as any,
   });
 }
 
@@ -168,11 +167,22 @@ function ThemeInner({ children }: Readonly<{ children: React.ReactNode }>) {
   );
 }
 
+function MuiXLicense() {
+  useLayoutEffect(() => {
+    const key = process.env.NEXT_PUBLIC_MUI_X_LICENSE_KEY;
+    if (key) {
+      LicenseInfo.setLicenseKey(key);
+    }
+  }, []);
+  return null;
+}
+
 export function AppTheme({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <ColorModeProvider>
+      <MuiXLicense />
       <ThemeInner>{children}</ThemeInner>
     </ColorModeProvider>
   );

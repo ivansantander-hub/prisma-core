@@ -58,11 +58,13 @@ El front usa **modo claro y oscuro por defecto**:
 
 ## MUI X Pro
 
-Si usas Data Grid Pro en producción, configura la licencia:
+La licencia se configura con `NEXT_PUBLIC_MUI_X_LICENSE_KEY` en `.env`. Si en desarrollo aparece **"Expired license key"**:
 
-```ts
-import { LicenseInfo } from "@mui/x-license";
-LicenseInfo.setLicenseKey("tu-licencia");
-```
+- **Opción A (recomendada):** Renovar la licencia en [mui.com/r/x-get-license](https://mui.com/r/x-get-license) y actualizar la clave en `.env`.
+- **Opción B:** En producción la licencia anual es perpetua. Para trabajar en local sin error, ejecuta la app en modo producción:
+  ```bash
+  pnpm run dev:prod   # build + next start → http://localhost:3000 sin error de licencia
+  ```
+  (No tendrás hot reload; tras cambiar código hay que volver a ejecutar `pnpm run dev:prod`.)
 
-Puedes usar el trial: https://mui.com/r/x-license-trial
+Trial: https://mui.com/r/x-license-trial

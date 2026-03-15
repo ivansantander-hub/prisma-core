@@ -10,6 +10,7 @@ import type { GridColDef } from "@mui/x-data-grid-pro";
 import type { EntityConfig } from "./types";
 import { getEntityConfig } from "./registry";
 import { getFieldSpecForColumn } from "./fieldSpecFromColumn";
+import { isSystemAuditField } from "./constants";
 import type { ColumnConfigDto } from "./configFromDb";
 
 const dateTimeFormatter = (value: unknown) =>
@@ -31,7 +32,7 @@ function dtoColumnsToGridColDefs(columns: ColumnConfigDto[]): GridColDef[] {
       };
       if (c.type === "dateTime") {
         col.type = "dateTime";
-        col.valueFormatter = (params) => dateTimeFormatter(params?.value);
+        col.valueFormatter = (params: { value?: unknown }) => dateTimeFormatter(params?.value);
       }
       return col;
     });
@@ -46,6 +47,8 @@ export type EntityConfigResponse = {
   createEnabled: boolean;
   editEnabled: boolean;
   deleteEnabled: boolean;
+  softDeleteEnabled?: boolean;
+  softDeleteField?: string | null;
   columns: ColumnConfigDto[];
 };
 
@@ -57,14 +60,16 @@ function mergeApiResponseWithRegistry(
   if (!registry) return null;
 
   const editableColumns = response.columns
-    .filter((c) => c.editable)
+    .filter((c) => c.editable && !isSystemAuditField(c.field))
     .sort((a, b) => a.position - b.position);
   const editFields = editableColumns.map((c) =>
     getFieldSpecForColumn(c, registry)
   );
   const editableSet = new Set(editableColumns.map((c) => c.field));
   const createFields = Array.isArray(registry.createFields)
-    ? registry.createFields.filter((f) => editableSet.has(f.name))
+    ? registry.createFields.filter(
+        (f) => editableSet.has(f.name) && !isSystemAuditField(f.name)
+      )
     : registry.createFields;
 
   const columns = dtoColumnsToGridColDefs(response.columns);
@@ -79,6 +84,8 @@ function mergeApiResponseWithRegistry(
     createEnabled: response.createEnabled,
     editEnabled: response.editEnabled,
     deleteEnabled: response.deleteEnabled,
+    softDeleteEnabled: response.softDeleteEnabled ?? !!registry.softDeleteField,
+    softDeleteField: response.softDeleteField ?? registry.softDeleteField,
     columns: columns.length > 0 ? columns : registry.columns,
     createFields,
     editFields,
@@ -118,9 +125,9 @@ export function useEntityConfig(entityKey: string | null) {
             })) ?? [];
           setConfigColumns(builtColumns);
           if (fallback) {
-            const editFields = builtColumns.map((c) =>
-              getFieldSpecForColumn(c, fallback)
-            );
+            const editFields = builtColumns
+              .filter((c) => !isSystemAuditField(c.field))
+              .map((c) => getFieldSpecForColumn(c, fallback));
             setConfig({ ...fallback, editFields });
           } else {
             setConfig(fallback);

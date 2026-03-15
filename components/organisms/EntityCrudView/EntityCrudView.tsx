@@ -7,6 +7,7 @@ import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
+import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import type { GridColDef } from "@mui/x-data-grid-pro";
@@ -15,6 +16,7 @@ import { EntityCreateModal } from "@/components/molecules/EntityCreateModal";
 import { EntityEditModal } from "@/components/molecules/EntityEditModal";
 import { EntityDeleteModal } from "@/components/molecules/EntityDeleteModal";
 import { EntityConfigModal } from "@/components/molecules/EntityConfigModal";
+import { AuditHistoryModal } from "@/components/molecules/AuditHistoryModal";
 import type { EntityConfig } from "@/lib/entities/types";
 import type { ColumnConfigDto } from "@/lib/entities/configFromDb";
 
@@ -39,11 +41,12 @@ export function EntityCrudView({
   const [createOpen, setCreateOpen] = React.useState(false);
   const [editRow, setEditRow] = React.useState<Record<string, unknown> | null>(null);
   const [deleteRow, setDeleteRow] = React.useState<Record<string, unknown> | null>(null);
+  const [historyRow, setHistoryRow] = React.useState<Record<string, unknown> | null>(null);
   const [configOpen, setConfigOpen] = React.useState(false);
 
   const refreshGrid = React.useCallback(() => setGridKey((k) => k + 1), []);
 
-  const showActions = !viewOnly && (config.editEnabled || config.deleteEnabled);
+  const showActions = !viewOnly && (config.editEnabled || config.deleteEnabled || !!config.entityTypeForAudit);
 
   const columns: GridColDef[] = React.useMemo(() => {
     const list = [...config.columns];
@@ -51,12 +54,22 @@ export function EntityCrudView({
       const actionsCol: GridColDef = {
         field: "actions",
         headerName: "Acciones",
-        width: 120,
+        width: 156,
         sortable: false,
         filterable: false,
         disableColumnMenu: true,
         renderCell: (params) => (
           <Box sx={{ display: "flex", gap: 0.25 }}>
+            {config.entityTypeForAudit && (
+              <IconButton
+                size="small"
+                onClick={() => setHistoryRow(params.row as Record<string, unknown>)}
+                aria-label="Historial"
+                title="Ver historial de auditoría"
+              >
+                <HistoryOutlinedIcon fontSize="small" />
+              </IconButton>
+            )}
             {config.editEnabled && (
               <IconButton
                 size="small"
@@ -141,6 +154,8 @@ export function EntityCrudView({
           searchPlaceholder={config.searchPlaceholder ?? "Buscar…"}
           pageSizeOptions={[10, 25, 50, 100]}
           exportExcelUrl={config.exportUrl}
+          includeDeleted={!viewOnly && !!config.softDeleteField}
+          deletedRowField={config.softDeleteField}
         />
       </Box>
 
@@ -164,11 +179,30 @@ export function EntityCrudView({
         onSuccess={refreshGrid}
         config={config}
       />
+      {config.entityTypeForAudit && (
+        <AuditHistoryModal
+          open={historyRow != null}
+          entityType={config.entityTypeForAudit}
+          entityId={historyRow?.id != null ? String(historyRow.id) : ""}
+          rowLabel={historyRow ? config.getDeleteLabel(historyRow) : undefined}
+          fieldLabels={Object.fromEntries(
+            config.columns
+              .filter((c) => "field" in c && c.field)
+              .map((c) => [c.field as string, (c.headerName as string) ?? (c.field as string)])
+          )}
+          onClose={() => setHistoryRow(null)}
+        />
+      )}
       {canShowConfig && (
         <EntityConfigModal
           open={configOpen}
           entityKey={entityKey}
           title={config.title}
+          createEnabled={config.createEnabled}
+          editEnabled={config.editEnabled}
+          deleteEnabled={config.deleteEnabled}
+          softDeleteEnabled={config.softDeleteEnabled ?? false}
+          softDeleteField={config.softDeleteField ?? ""}
           columns={configColumns}
           onClose={() => setConfigOpen(false)}
           onSuccess={() => {
