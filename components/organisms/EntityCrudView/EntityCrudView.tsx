@@ -30,7 +30,7 @@ export function EntityCrudView({ config }: EntityCrudViewProps) {
   const columns: GridColDef[] = React.useMemo(() => {
     const list = [...config.columns];
     if (config.editEnabled || config.deleteEnabled) {
-      list.push({
+      const actionsCol: GridColDef = {
         field: "actions",
         headerName: "Acciones",
         width: 120,
@@ -60,7 +60,8 @@ export function EntityCrudView({ config }: EntityCrudViewProps) {
             )}
           </Box>
         ),
-      });
+      };
+      list.unshift(actionsCol);
     }
     return list;
   }, [config.columns, config.editEnabled, config.deleteEnabled]);

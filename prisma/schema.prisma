@@ -8,6 +8,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  schemas  = ["public", "prisma_core"]
 }
 
 // ---------------------------------------------------------------------------
@@ -23,16 +24,16 @@ model User {
 
   @@index([email])
   @@index([createdAt])
+  @@schema("public")
 }
 
 // ---------------------------------------------------------------------------
-// Maestro: audit logs (middleware registrará actividad del backend)
-// Replicable vía CLI para otras entidades
+// Nucleo: audit logs — schema prisma_core, modelo con prefijo.
 // ---------------------------------------------------------------------------
-model AuditLog {
+model PrismaCoreAuditLog {
   id         String   @id @default(cuid())
   action     String   // e.g. CREATE, UPDATE, DELETE, LOGIN
-  entityType String   // e.g. User, AuditLog
+  entityType String   // e.g. User, PrismaCoreAuditLog
   entityId   String?
   userId     String?
   metadata   Json?    // payload adicional (request path, body hash, etc.)
@@ -44,4 +45,58 @@ model AuditLog {
   @@index([userId])
   @@index([action])
   @@index([createdAt])
+  @@map("audit_log")
+  @@schema("prisma_core")
+}
+
+// ---------------------------------------------------------------------------
+// Nucleo: configuración de entidades (registry persistente) — schema prisma_core.
+// ---------------------------------------------------------------------------
+model PrismaCoreEntityConfig {
+  id                String   @id @default(cuid())
+  entityKey         String   @unique // "users", "audit-logs", "grid"
+  title             String
+  apiUrl            String
+  exportUrl         String?
+  searchPlaceholder  String?
+  createEnabled     Boolean  @default(false)
+  editEnabled       Boolean  @default(false)
+  deleteEnabled     Boolean  @default(false)
+  createFields      Json?    // array de { name, label, type, required?, options? }
+  editFields        Json?
+  sortOrder         Int      @default(0) // orden en navegación / lista
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  columns           PrismaCoreColumnConfig[]
+
+  @@index([entityKey])
+  @@map("entity_config")
+  @@schema("prisma_core")
+}
+
+// ---------------------------------------------------------------------------
+// Nucleo: configuración de columnas por entidad — schema prisma_core.
+// ---------------------------------------------------------------------------
+model PrismaCoreColumnConfig {
+  id           String   @id @default(cuid())
+  entityKey    String
+  entityConfigId String?
+  entityConfig   PrismaCoreEntityConfig? @relation(fields: [entityConfigId], references: [id], onDelete: Cascade)
+  field        String
+  headerName   String
+  width        Int?
+  minWidth     Int?
+  flex         Int?
+  position     Int      @default(0)   // orden en la grilla
+  visible      Boolean  @default(true)
+  sortable     Boolean  @default(true)
+  filterable   Boolean  @default(true)
+  type         String?  // "dateTime", "string", "number"
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([entityKey, field])
+  @@index([entityKey])
+  @@map("column_config")
+  @@schema("prisma_core")
 }

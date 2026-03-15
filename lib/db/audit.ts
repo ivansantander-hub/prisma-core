@@ -20,7 +20,7 @@ export async function createAuditLog(
   tx: PrismaTransaction,
   input: CreateAuditLogInput
 ): Promise<{ id: string }> {
-  const row = await tx.auditLog.create({
+  const row = await tx.prismaCoreAuditLog.create({
     data: {
       action: input.action,
       entityType: input.entityType,

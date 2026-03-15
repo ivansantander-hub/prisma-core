@@ -56,7 +56,7 @@ export async function GET(request: NextRequest) {
     }
     if (orderBy.length === 0) orderBy.push({ createdAt: "desc" });
 
-    const rows = await prisma.auditLog.findMany({
+    const rows = await prisma.prismaCoreAuditLog.findMany({
       where,
       orderBy,
       take: MAX_EXPORT,

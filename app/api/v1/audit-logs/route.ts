@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     const filterParam = searchParams.get("filter");
     const search = (searchParams.get("search") ?? "").trim().toLowerCase();
 
-    const where: Prisma.AuditLogWhereInput = {};
+    const where: Prisma.PrismaCoreAuditLogWhereInput = {};
 
     if (search) {
       where.OR = [
@@ -71,13 +71,13 @@ export async function GET(request: NextRequest) {
     if (orderBy.length === 0) orderBy.push({ createdAt: "desc" });
 
     const [rows, rowCount] = await Promise.all([
-      prisma.auditLog.findMany({
+      prisma.prismaCoreAuditLog.findMany({
         where,
         orderBy,
         skip: page * pageSize,
         take: pageSize,
       }),
-      prisma.auditLog.count({ where }),
+      prisma.prismaCoreAuditLog.count({ where }),
     ]);
 
     return NextResponse.json({ rows, rowCount });
