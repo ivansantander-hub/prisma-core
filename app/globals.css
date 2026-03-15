@@ -1,0 +1,93 @@
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html {
+  color-scheme: light dark;
+  overflow-x: hidden;
+  width: 100%;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
+body {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  transition: background 0.4s ease-out, background-color 0.4s ease-out;
+}
+
+/* Light + tono Azul */
+html[data-theme="light"][data-tone="blue"] body {
+  background: linear-gradient(135deg, #b3e5fc 0%, #bbdefb 40%, #c5cae9 100%);
+  background-attachment: fixed;
+}
+
+/* Light + tono Verde */
+html[data-theme="light"][data-tone="green"] body {
+  background: linear-gradient(135deg, #c8e6c9 0%, #dcedc8 40%, #e8f5e9 100%);
+  background-attachment: fixed;
+}
+
+/* Dark + tono Azul */
+html[data-theme="dark"][data-tone="blue"] body {
+  background: linear-gradient(180deg, #0d1117 0%, #0d1929 50%, #0a1628 100%);
+  background-attachment: fixed;
+}
+
+/* Dark + tono Verde */
+html[data-theme="dark"][data-tone="green"] body {
+  background: linear-gradient(180deg, #0d1412 0%, #0d1f12 50%, #0a1a0e 100%);
+  background-attachment: fixed;
+}
+
+/* Fallback cuando aún no hay data-tone (mismo que morado) */
+html[data-theme="light"]:not([data-tone]) body,
+html[data-theme="light"][data-tone="purple"] body {
+  background: linear-gradient(135deg, #b2ebf2 0%, #e1bee7 40%, #c5cae9 100%);
+  background-attachment: fixed;
+}
+html[data-theme="dark"]:not([data-tone]) body,
+html[data-theme="dark"][data-tone="purple"] body {
+  background: linear-gradient(180deg, #1a1a1d 0%, #211a29 50%, #16141d 100%);
+  background-attachment: fixed;
+}
+
+html:not([data-theme]) body {
+  background-color: #f5f3ff;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  z-index: 9999;
+  padding: 0.75rem 1rem;
+  background: #333;
+  color: #fff;
+  font-weight: 600;
+  border-radius: 0.5rem;
+}
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
