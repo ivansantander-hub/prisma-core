@@ -74,6 +74,7 @@ model PrismaCoreEntityConfig {
   createEnabled     Boolean  @default(false)
   editEnabled       Boolean  @default(false)
   deleteEnabled     Boolean  @default(false)
+  inlineEditEnabled Boolean  @default(false) // editar en celda/fila (doble clic o botón); para uso futuro
   softDeleteEnabled Boolean  @default(false) // si true, delete pone deleted=true
   softDeleteField   String?  // nombre del campo booleano, ej. "deleted"
   createFields      Json?
