@@ -35,6 +35,27 @@ El front usa **modo claro y oscuro por defecto**:
   - **Organisms:** `ServerDataGrid` (DataGrid Pro + `dataSource` que llama al API)
 - **API:** `GET /api/data?page=&pageSize=&sort=&filter=&search=` → `{ rows, rowCount }`
 
+## Backend (Prisma + PostgreSQL)
+
+- **ORM:** Prisma (última versión). Cliente singleton en `lib/db`, transacciones ACID en `lib/db/transaction`, servicios replicables en `lib/db/users` y `lib/db/audit`.
+- **Base de datos:** PostgreSQL. URL en `.env`: `DATABASE_URL="postgresql://postgres:admin@localhost:5432/prisma_core_v2"`.
+- **Migraciones:**
+  ```bash
+  pnpm db:generate   # generar cliente
+  pnpm db:migrate    # crear/aplicar migraciones (dev)
+  pnpm db:migrate:deploy  # aplicar en producción
+  pnpm db:studio     # UI para la BD
+  ```
+- **Modelos iniciales:**
+  - **User:** id, email, name, role, createdAt, updatedAt.
+  - **AuditLog (maestro):** id, action, entityType, entityId, userId, metadata, ip, userAgent, createdAt. Pensado para middleware que registre la actividad del backend.
+- **APIs (replicables):**
+  - `GET/POST /api/v1/users` — listar y crear usuarios (POST en transacción + audit).
+  - `GET/PATCH/DELETE /api/v1/users/[id]`.
+  - `GET /api/v1/audit-logs` — listado server-side para DataGrid (page, pageSize, sort, filter, search).
+  - `GET /api/v1/audit-logs/export` — exportación Excel con los mismos filtros.
+- **Entidades genéricas (CRUD):** Una sola capa reutilizable para todas las entidades. No hay una página por entidad: la ruta dinámica `/[entity]` (ej. `/users`, `/audit-logs`, `/grid`) usa el **registro de entidades** (`lib/entities/registry`) y los **mismos componentes** para listado, búsqueda, export Excel y, si está habilitado, crear/editar/eliminar con modales. Cada entidad se define por **config** (columnas, API URL, formularios, schemas Zod). Validación con **Zod** en front y reutilizable en API. Pensado para que un **CLI** pueda sincronizar el schema de Prisma y generar automáticamente backend + front (registro + rutas API) con un solo comando.
+
 ## MUI X Pro
 
 Si usas Data Grid Pro en producción, configura la licencia:

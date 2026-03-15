@@ -1,0 +1,47 @@
+// Prisma schema - Base replicable para backend (Users + AuditLog maestro)
+// https://pris.ly/d/schema-conventions
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Usuarios (tabla base)
+// ---------------------------------------------------------------------------
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  role      String   @default("Viewer") // Admin | Editor | Viewer | Guest
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Maestro: audit logs (middleware registrará actividad del backend)
+// Replicable vía CLI para otras entidades
+// ---------------------------------------------------------------------------
+model AuditLog {
+  id         String   @id @default(cuid())
+  action     String   // e.g. CREATE, UPDATE, DELETE, LOGIN
+  entityType String   // e.g. User, AuditLog
+  entityId   String?
+  userId     String?
+  metadata   Json?    // payload adicional (request path, body hash, etc.)
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}

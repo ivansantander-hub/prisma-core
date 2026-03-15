@@ -9,10 +9,10 @@ import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import MenuIcon from "@mui/icons-material/Menu";
 import { AccountMenu } from "@/components/molecules/AccountMenu";
+import { getEntityConfig } from "@/lib/entities/registry";
 
 const PAGE_TITLES: Record<string, string> = {
   "/": "Dashboard",
-  "/grid": "DataGrid",
 };
 
 interface NavbarProps {
@@ -28,7 +28,10 @@ export function Navbar({ onMenuClick }: NavbarPropsReadonly) {
   const pathname = usePathname();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-  const title = PAGE_TITLES[pathname] ?? "prisma-core-v2";
+  const title =
+    PAGE_TITLES[pathname] ??
+    getEntityConfig(pathname.replace(/^\//, ""))?.title ??
+    "prisma-core-v2";
 
   return (
     <Box
