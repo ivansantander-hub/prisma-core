@@ -1,17 +1,18 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { getEntityConfig } from "@/lib/entities/registry";
 import { EntityCrudView } from "@/components/organisms/EntityCrudView";
+import { useEntityConfig } from "@/lib/entities/useEntityConfig";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
+import CircularProgress from "@mui/material/CircularProgress";
 
 export default function EntityPage() {
   const params = useParams();
   const entityKey = typeof params.entity === "string" ? params.entity : null;
-  const config = entityKey ? getEntityConfig(entityKey) : null;
+  const { config, configColumns, loading, error, refresh } = useEntityConfig(entityKey);
 
-  if (!entityKey || !config) {
+  if (!entityKey) {
     return (
       <Box sx={{ p: 2 }}>
         <Typography color="text.secondary">
@@ -21,5 +22,32 @@ export default function EntityPage() {
     );
   }
 
-  return <EntityCrudView config={config} />;
+  if (loading) {
+    return (
+      <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: 200 }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (error || !config) {
+    return (
+      <Box sx={{ p: 2 }}>
+        <Typography color="error">{error ?? "Entidad no encontrada."}</Typography>
+        <Typography color="text.secondary" sx={{ mt: 1 }}>
+          Rutas: users, audit-logs, grid.
+        </Typography>
+      </Box>
+    );
+  }
+
+  return (
+    <EntityCrudView
+      config={config}
+      configColumns={configColumns}
+      entityKey={entityKey}
+      onConfigSaved={refresh}
+      viewOnly={false}
+    />
+  );
 }

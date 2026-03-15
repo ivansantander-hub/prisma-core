@@ -8,28 +8,46 @@ import IconButton from "@mui/material/IconButton";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
+import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
 import type { GridColDef } from "@mui/x-data-grid-pro";
 import { ServerDataGrid } from "@/components/organisms/ServerDataGrid";
 import { EntityCreateModal } from "@/components/molecules/EntityCreateModal";
 import { EntityEditModal } from "@/components/molecules/EntityEditModal";
 import { EntityDeleteModal } from "@/components/molecules/EntityDeleteModal";
+import { EntityConfigModal } from "@/components/molecules/EntityConfigModal";
 import type { EntityConfig } from "@/lib/entities/types";
+import type { ColumnConfigDto } from "@/lib/entities/configFromDb";
 
 export interface EntityCrudViewProps {
   config: EntityConfig;
+  /** Si se pasa, se muestra el botón "Configurar vista" y el modal de columnas. */
+  configColumns?: ColumnConfigDto[];
+  entityKey?: string;
+  onConfigSaved?: () => void;
+  /** true = vista solo lectura (sin crear/editar/eliminar ni columna acciones). */
+  viewOnly?: boolean;
 }
 
-export function EntityCrudView({ config }: EntityCrudViewProps) {
+export function EntityCrudView({
+  config,
+  configColumns = [],
+  entityKey: entityKeyProp,
+  onConfigSaved,
+  viewOnly = false,
+}: EntityCrudViewProps) {
   const [gridKey, setGridKey] = React.useState(0);
   const [createOpen, setCreateOpen] = React.useState(false);
   const [editRow, setEditRow] = React.useState<Record<string, unknown> | null>(null);
   const [deleteRow, setDeleteRow] = React.useState<Record<string, unknown> | null>(null);
+  const [configOpen, setConfigOpen] = React.useState(false);
 
   const refreshGrid = React.useCallback(() => setGridKey((k) => k + 1), []);
 
+  const showActions = !viewOnly && (config.editEnabled || config.deleteEnabled);
+
   const columns: GridColDef[] = React.useMemo(() => {
     const list = [...config.columns];
-    if (config.editEnabled || config.deleteEnabled) {
+    if (showActions) {
       const actionsCol: GridColDef = {
         field: "actions",
         headerName: "Acciones",
@@ -64,7 +82,10 @@ export function EntityCrudView({ config }: EntityCrudViewProps) {
       list.unshift(actionsCol);
     }
     return list;
-  }, [config.columns, config.editEnabled, config.deleteEnabled]);
+  }, [config.columns, showActions]);
+
+  const canShowConfig = !viewOnly && configColumns.length > 0 && entityKeyProp;
+  const entityKey = entityKeyProp ?? config.key;
 
   return (
     <Box
@@ -89,15 +110,26 @@ export function EntityCrudView({ config }: EntityCrudViewProps) {
         <Typography variant="h5" component="h1" sx={{ textWrap: "balance" }}>
           {config.title}
         </Typography>
-        {config.createEnabled && (
-          <Button
-            variant="contained"
-            startIcon={<PersonAddOutlinedIcon />}
-            onClick={() => setCreateOpen(true)}
-          >
-            Nuevo
-          </Button>
-        )}
+        <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+          {canShowConfig && (
+            <Button
+              variant="outlined"
+              startIcon={<SettingsOutlinedIcon />}
+              onClick={() => setConfigOpen(true)}
+            >
+              Configurar vista
+            </Button>
+          )}
+          {!viewOnly && config.createEnabled && (
+            <Button
+              variant="contained"
+              startIcon={<PersonAddOutlinedIcon />}
+              onClick={() => setCreateOpen(true)}
+            >
+              Nuevo
+            </Button>
+          )}
+        </Box>
       </Box>
       <Box sx={{ flex: 1, minHeight: 0 }}>
         <ServerDataGrid
@@ -132,6 +164,19 @@ export function EntityCrudView({ config }: EntityCrudViewProps) {
         onSuccess={refreshGrid}
         config={config}
       />
+      {canShowConfig && (
+        <EntityConfigModal
+          open={configOpen}
+          entityKey={entityKey}
+          title={config.title}
+          columns={configColumns}
+          onClose={() => setConfigOpen(false)}
+          onSuccess={() => {
+            refreshGrid();
+            onConfigSaved?.();
+          }}
+        />
+      )}
     </Box>
   );
 }

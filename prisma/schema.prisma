@@ -89,6 +89,7 @@ model PrismaCoreColumnConfig {
   flex         Int?
   position     Int      @default(0)   // orden en la grilla
   visible      Boolean  @default(true)
+  editable     Boolean  @default(true) // si el campo aparece en el formulario de edición
   sortable     Boolean  @default(true)
   filterable   Boolean  @default(true)
   type         String?  // "dateTime", "string", "number"

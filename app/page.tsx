@@ -96,6 +96,94 @@ export default function HomePage() {
             }),
           }}
         >
+          <CardActionArea component={Link} href="/users">
+            <CardContent
+              sx={{
+                py: 3,
+                px: 3,
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 2,
+              }}
+            >
+              <Box
+                sx={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 2,
+                  background: isLight ? CARD_ACCENTS[1] : "primary.main",
+                  color: isLight ? "#00838f" : "primary.contrastText",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <TableChartRoundedIcon />
+              </Box>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="h6" fontWeight={600}>
+                  Usuarios (admin)
+                </Typography>
+                <Typography color="text.secondary" variant="body2">
+                  CRUD y configuración de columnas desde prisma_core.
+                </Typography>
+              </Box>
+            </CardContent>
+          </CardActionArea>
+        </Card>
+        <Card
+          variant="outlined"
+          sx={{
+            borderRadius: 2,
+            ...(isLight && {
+              background: "rgba(255, 255, 255, 0.7)",
+              backdropFilter: "blur(12px)",
+              border: "1px solid rgba(255, 255, 255, 0.6)",
+            }),
+          }}
+        >
+          <CardActionArea component={Link} href="/view/users">
+            <CardContent
+              sx={{
+                py: 3,
+                px: 3,
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 2,
+              }}
+            >
+              <Box
+                sx={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 2,
+                  background: isLight ? CARD_ACCENTS[3] : "action.selected",
+                  flexShrink: 0,
+                }}
+              />
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="h6" fontWeight={600}>
+                  Vista solo lectura
+                </Typography>
+                <Typography color="text.secondary" variant="body2">
+                  /view/users: misma grilla sin crear/editar/eliminar (permisos reducidos).
+                </Typography>
+              </Box>
+            </CardContent>
+          </CardActionArea>
+        </Card>
+        <Card
+          variant="outlined"
+          sx={{
+            borderRadius: 2,
+            ...(isLight && {
+              background: "rgba(255, 255, 255, 0.7)",
+              backdropFilter: "blur(12px)",
+              border: "1px solid rgba(255, 255, 255, 0.6)",
+            }),
+          }}
+        >
           <CardActionArea component={Link} href="/grid">
             <CardContent
               sx={{
