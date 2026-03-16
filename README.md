@@ -1,6 +1,12 @@
 # prisma-core-v2
 
-Next.js 16 con App Router, MUI X Data Grid Pro y Atomic Design.
+Next.js 16 con App Router, MUI X Data Grid Pro y Atomic Design. CRUD genérico por entidad generado desde el schema de Prisma y un único comando **sync**.
+
+## Documentación
+
+- **[docs/](docs/)** — Cómo funciona el sistema, el comando sync, la configuración y los generadores.
+- **Añadir una entidad:** [docs/04-how-to-add-entity.md](docs/04-how-to-add-entity.md).
+- **Sync (backend + registro + sidebar):** `pnpm sync` — ver [docs/01-sync.md](docs/01-sync.md).
 
 ## Requisitos
 
@@ -15,6 +21,7 @@ pnpm dev       # desarrollo (Turbopack) — http://localhost:3000
 pnpm build     # build de producción
 pnpm start     # servir build
 pnpm lint      # ESLint
+pnpm sync      # generar backend + registro + sidebar desde schema y prisma-core.sync.config.json
 ```
 
 ## Dark / Light mode
@@ -54,7 +61,7 @@ El front usa **modo claro y oscuro por defecto**:
   - `GET/PATCH/DELETE /api/v1/users/[id]`.
   - `GET /api/v1/audit-logs` — listado server-side para DataGrid (page, pageSize, sort, filter, search).
   - `GET /api/v1/audit-logs/export` — exportación Excel con los mismos filtros.
-- **Entidades genéricas (CRUD):** Una sola capa reutilizable para todas las entidades. No hay una página por entidad: la ruta dinámica `/[entity]` (ej. `/users`, `/audit-logs`, `/grid`) usa el **registro de entidades** (`lib/entities/registry`) y los **mismos componentes** para listado, búsqueda, export Excel y, si está habilitado, crear/editar/eliminar con modales. Cada entidad se define por **config** (columnas, API URL, formularios, schemas Zod). Validación con **Zod** en front y reutilizable en API. Pensado para que un **CLI** pueda sincronizar el schema de Prisma y generar automáticamente backend + front (registro + rutas API) con un solo comando.
+- **Entidades genéricas (CRUD):** Una sola capa reutilizable para todas las entidades. La ruta dinámica `/[entity]` (ej. `/users`, `/tasks`, `/audit-logs`) usa el **registro de entidades** (`lib/entities/registry`) y los mismos componentes (DataGrid, modales crear/editar/borrar). Cada entidad se define por **config** (columnas, API URL, formularios). El comando **`pnpm sync`** lee `prisma-core.sync.config.json` y el schema de Prisma y genera: (1) backend por entidad (servicios + rutas API), (2) registro generado (`registry.generated.ts`), (3) ítems del menú lateral. Ver [docs/](docs/) para cómo funciona y cómo añadir entidades.
 
 ## MUI X Pro
 

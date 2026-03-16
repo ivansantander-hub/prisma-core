@@ -1,5 +1,7 @@
 # Scripts
 
+Documentación completa del sistema y del sync: **[../docs/](../docs/)**.
+
 ## Sync (recomendado)
 
 Un solo comando que genera backend, registro de entidades y navegación del sidebar desde `prisma-core.sync.config.json` y el schema de Prisma:
