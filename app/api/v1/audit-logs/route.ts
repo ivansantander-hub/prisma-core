@@ -16,8 +16,13 @@ export async function GET(request: NextRequest) {
     const filterParam = searchParams.get("filter");
     const search = (searchParams.get("search") ?? "").trim().toLowerCase();
     const includeDeleted = searchParams.get("includeDeleted") === "true";
+    const entityTypeParam = searchParams.get("entityType")?.trim();
+    const entityIdParam = searchParams.get("entityId")?.trim();
 
     const where: Prisma.PrismaCoreAuditLogWhereInput = {};
+
+    if (entityTypeParam) where.entityType = entityTypeParam;
+    if (entityIdParam) where.entityId = entityIdParam;
 
     if (search) {
       where.OR = [
