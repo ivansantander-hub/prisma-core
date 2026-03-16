@@ -58,6 +58,12 @@ const entityRegistryManual: Record<string, EntityConfig> = {
       { field: "email", headerName: "Email", flex: 1, minWidth: 200 },
       { field: "name", headerName: "Nombre", flex: 1, minWidth: 180 },
       { field: "role", headerName: "Rol", width: 120 },
+      {
+        field: "auth0Id",
+        headerName: "Auth0",
+        width: 90,
+        valueFormatter: (value: string | null) => (value ? "Sí" : "No"),
+      },
       { field: "createdById", headerName: "Creado por", width: 120 },
       { field: "updatedById", headerName: "Actualizado por", width: 120 },
       {

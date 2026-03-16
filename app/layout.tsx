@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppTheme } from "@/components/theme/AppTheme";
+import { SessionProvider } from "@/components/providers/SessionProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -32,7 +33,9 @@ export default function RootLayout({
         >
           Saltar al contenido
         </a>
-        <AppTheme>{children}</AppTheme>
+        <SessionProvider>
+          <AppTheme>{children}</AppTheme>
+        </SessionProvider>
       </body>
     </html>
   );

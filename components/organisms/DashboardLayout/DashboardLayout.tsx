@@ -4,13 +4,14 @@ import React, { useState, useEffect, useCallback } from "react";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import { useTheme } from "@mui/material/styles";
+import { usePathname } from "next/navigation";
 import { Sidebar } from "@/components/organisms/Sidebar";
 import { Navbar } from "@/components/organisms/Navbar";
 
 const SIDEBAR_COLLAPSED_KEY = "prisma-core-v2-sidebar-collapsed";
 
 function getStoredSidebarCollapsed(): boolean {
-  if (typeof globalThis.window === "undefined") return false;
+  if (globalThis.window === undefined) return false;
   try {
     const v = globalThis.localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
     return v === "true";
@@ -23,6 +24,8 @@ function getStoredSidebarCollapsed(): boolean {
  * Layout dashboard: sidebar + navbar + área principal. Responsive: sidebar temporal en móvil; colapsable en desktop.
  */
 export function DashboardLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const pathname = usePathname();
+  const isAuthPage = pathname !== undefined && pathname.startsWith("/auth");
   const theme = useTheme();
   const isLight = theme.palette.mode === "light";
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -40,6 +43,10 @@ export function DashboardLayout({ children }: Readonly<{ children: React.ReactNo
       /* ignore */
     }
   }, []);
+
+  if (isAuthPage) {
+    return <Box sx={{ minHeight: "100vh" }}>{children}</Box>;
+  }
 
   const content = (
     <>

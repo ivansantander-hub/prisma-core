@@ -3,6 +3,8 @@ import { prisma } from "@/lib/db";
 import { runInTransaction } from "@/lib/db/transaction";
 import { updateUser, deleteUser } from "@/lib/db/users";
 import { getRequestContext } from "@/lib/api/requestContext";
+import { getSessionUserId } from "@/lib/auth";
+import { blockAuth0User } from "@/lib/auth0-management";
 
 export async function GET(
   _request: NextRequest,
@@ -40,8 +42,9 @@ export async function PATCH(
     const body = await request.json();
     const { name, role } = body as { name?: string; role?: string };
     const { ip, userAgent } = getRequestContext(request);
+    const auditUserId = await getSessionUserId(request);
     const user = await runInTransaction((tx) =>
-      updateUser(tx, id, { name, role }, { ip: ip ?? undefined, userAgent: userAgent ?? undefined })
+      updateUser(tx, id, { name, role }, { auditUserId: auditUserId ?? undefined, ip: ip ?? undefined, userAgent: userAgent ?? undefined })
     );
     return NextResponse.json(user);
   } catch (e) {
@@ -73,9 +76,26 @@ export async function DELETE(
   try {
     const { id } = await params;
     const { ip, userAgent } = getRequestContext(request);
+    const auditUserId = await getSessionUserId(request);
     const user = await runInTransaction((tx) =>
-      deleteUser(tx, id, { ip: ip ?? undefined, userAgent: userAgent ?? undefined })
+      deleteUser(tx, id, { auditUserId: auditUserId ?? undefined, ip: ip ?? undefined, userAgent: userAgent ?? undefined })
     );
+    if (user.auth0Id) {
+      try {
+        await blockAuth0User(user.auth0Id);
+      } catch (e) {
+        console.error("Auth0 block after delete:", e);
+        return NextResponse.json(
+          {
+            error:
+              e instanceof Error
+                ? e.message
+                : "Usuario eliminado en la app pero no se pudo bloquear en Auth0. Revisa AUTH0_M2M_* y scope update:users.",
+          },
+          { status: 500 }
+        );
+      }
+    }
     return NextResponse.json(user);
   } catch (e) {
     console.error(e);

@@ -1,15 +1,18 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
+import Tooltip from "@mui/material/Tooltip";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
+import RestoreFromTrashOutlinedIcon from "@mui/icons-material/RestoreFromTrashOutlined";
 import SettingsOutlinedIcon from "@mui/icons-material/SettingsOutlined";
+import VpnKeyOutlinedIcon from "@mui/icons-material/VpnKeyOutlined";
 import type { GridColDef } from "@mui/x-data-grid-pro";
 import { ServerDataGrid } from "@/components/organisms/ServerDataGrid";
 import { EntityCreateModal } from "@/components/molecules/EntityCreateModal";
@@ -43,8 +46,48 @@ export function EntityCrudView({
   const [deleteRow, setDeleteRow] = React.useState<Record<string, unknown> | null>(null);
   const [historyRow, setHistoryRow] = React.useState<Record<string, unknown> | null>(null);
   const [configOpen, setConfigOpen] = React.useState(false);
+  const [createAuth0LoadingId, setCreateAuth0LoadingId] = useState<string | null>(null);
+  const [reactivateLoadingId, setReactivateLoadingId] = useState<string | null>(null);
 
   const refreshGrid = React.useCallback(() => setGridKey((k) => k + 1), []);
+
+  const handleReactivate = React.useCallback(
+    async (userId: string) => {
+      setReactivateLoadingId(userId);
+      try {
+        const res = await fetch(`/api/v1/users/${userId}/reactivate`, { method: "POST" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert(data?.error ?? "Error al reactivar usuario");
+          return;
+        }
+        refreshGrid();
+      } finally {
+        setReactivateLoadingId(null);
+      }
+    },
+    [refreshGrid]
+  );
+
+  const handleCreateAuth0Account = React.useCallback(
+    async (userId: string) => {
+      setCreateAuth0LoadingId(userId);
+      try {
+        const res = await fetch(`/api/v1/users/${userId}/create-auth0-account`, {
+          method: "POST",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert(data?.error ?? "Error al crear cuenta Auth0");
+          return;
+        }
+        refreshGrid();
+      } finally {
+        setCreateAuth0LoadingId(null);
+      }
+    },
+    [refreshGrid]
+  );
 
   const showActions = !viewOnly && (config.editEnabled || config.deleteEnabled || !!config.entityTypeForAudit);
 
@@ -58,44 +101,100 @@ export function EntityCrudView({
         sortable: false,
         filterable: false,
         disableColumnMenu: true,
-        renderCell: (params) => (
-          <Box sx={{ display: "flex", gap: 0.25 }}>
-            {config.entityTypeForAudit && (
-              <IconButton
-                size="small"
-                onClick={() => setHistoryRow(params.row as Record<string, unknown>)}
-                aria-label="Historial"
-                title="Ver historial de auditoría"
-              >
-                <HistoryOutlinedIcon fontSize="small" />
-              </IconButton>
-            )}
-            {config.editEnabled && (
-              <IconButton
-                size="small"
-                onClick={() => setEditRow(params.row as Record<string, unknown>)}
-                aria-label="Editar"
-              >
-                <EditOutlinedIcon fontSize="small" />
-              </IconButton>
-            )}
-            {config.deleteEnabled && (
-              <IconButton
-                size="small"
-                color="error"
-                onClick={() => setDeleteRow(params.row as Record<string, unknown>)}
-                aria-label="Eliminar"
-              >
-                <DeleteOutlinedIcon fontSize="small" />
-              </IconButton>
-            )}
-          </Box>
-        ),
+        renderCell: (params) => {
+          const row = params.row as Record<string, unknown>;
+          const rowId =
+            params.id !== undefined && params.id !== null
+              ? String(params.id)
+              : "";
+          const hasAuth0 = row.auth0Id != null && row.auth0Id !== "";
+          const isDeleted = row.deleted === true;
+          const showCreateAuth0 =
+            config.key === "users" &&
+            !hasAuth0 &&
+            !isDeleted;
+          const showReactivate = config.key === "users" && isDeleted;
+          const isCreateAuth0Loading = createAuth0LoadingId === rowId;
+          const isReactivateLoading = reactivateLoadingId === rowId;
+          return (
+            <Box sx={{ display: "flex", gap: 0.25 }}>
+              {config.entityTypeForAudit && (
+                <IconButton
+                  size="small"
+                  onClick={() => setHistoryRow(row)}
+                  aria-label="Historial"
+                  title="Ver historial de auditoría"
+                >
+                  <HistoryOutlinedIcon fontSize="small" />
+                </IconButton>
+              )}
+              {showReactivate && (
+                <Tooltip title="Reactivar usuario y desbloquear en Auth0">
+                  <span>
+                    <IconButton
+                      size="small"
+                      color="primary"
+                      onClick={() => handleReactivate(rowId)}
+                      disabled={isReactivateLoading}
+                      aria-label="Reactivar"
+                    >
+                      <RestoreFromTrashOutlinedIcon fontSize="small" />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+              )}
+              {showCreateAuth0 && (
+                <Tooltip title="Crear cuenta Auth0 para este usuario">
+                  <span>
+                    <IconButton
+                      size="small"
+                      onClick={() => handleCreateAuth0Account(rowId)}
+                      disabled={isCreateAuth0Loading}
+                      aria-label="Crear cuenta Auth0"
+                    >
+                      <VpnKeyOutlinedIcon fontSize="small" />
+                    </IconButton>
+                  </span>
+                </Tooltip>
+              )}
+              {config.editEnabled && !isDeleted && (
+                <IconButton
+                  size="small"
+                  onClick={() => setEditRow(row)}
+                  aria-label="Editar"
+                >
+                  <EditOutlinedIcon fontSize="small" />
+                </IconButton>
+              )}
+              {config.deleteEnabled && !isDeleted && (
+                <IconButton
+                  size="small"
+                  color="error"
+                  onClick={() => setDeleteRow(row)}
+                  aria-label="Eliminar"
+                >
+                  <DeleteOutlinedIcon fontSize="small" />
+                </IconButton>
+              )}
+            </Box>
+          );
+        },
       };
       list.unshift(actionsCol);
     }
     return list;
-  }, [config.columns, showActions]);
+  }, [
+    config.columns,
+    config.key,
+    config.entityTypeForAudit,
+    config.editEnabled,
+    config.deleteEnabled,
+    showActions,
+    createAuth0LoadingId,
+    handleCreateAuth0Account,
+    reactivateLoadingId,
+    handleReactivate,
+  ]);
 
   const canShowConfig = !viewOnly && configColumns.length > 0 && entityKeyProp;
   const entityKey = entityKeyProp ?? config.key;
@@ -181,9 +280,15 @@ export function EntityCrudView({
       />
       {config.entityTypeForAudit && (
         <AuditHistoryModal
-          open={historyRow != null}
+          open={historyRow !== null}
           entityType={config.entityTypeForAudit}
-          entityId={historyRow?.id != null ? String(historyRow.id) : ""}
+          entityId={
+            historyRow !== null &&
+            historyRow.id != null &&
+            (typeof historyRow.id === "string" || typeof historyRow.id === "number")
+              ? String(historyRow.id)
+              : ""
+          }
           rowLabel={historyRow ? config.getDeleteLabel(historyRow) : undefined}
           fieldLabels={Object.fromEntries(
             config.columns

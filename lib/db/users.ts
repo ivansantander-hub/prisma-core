@@ -143,3 +143,32 @@ export async function deleteUser(
   });
   return user;
 }
+
+/** Reactivación (soft delete revert): pone deleted=false. Audit como RESTORE. */
+export async function restoreUser(
+  tx: PrismaTransaction,
+  id: string,
+  options?: { auditUserId?: string; ip?: string; userAgent?: string }
+): Promise<User> {
+  const previous = await tx.user.findUnique({ where: { id } });
+  if (!previous) throw new Error("User not found");
+  if (!previous.deleted) {
+    throw new Error("User is not deleted");
+  }
+  const user = await tx.user.update({
+    where: { id },
+    data: { [SOFT_DELETE_FIELD]: false, updatedById: options?.auditUserId ?? null },
+  });
+  await createAuditLog(tx, {
+    action: "RESTORE",
+    entityType: "User",
+    entityId: user.id,
+    userId: options?.auditUserId ?? null,
+    oldValues: userToJson(previous) as Prisma.InputJsonValue,
+    newValues: userToJson(user) as Prisma.InputJsonValue,
+    metadata: { reason: "Reactivar usuario" } as Prisma.InputJsonValue,
+    ip: options?.ip ?? null,
+    userAgent: options?.userAgent ?? null,
+  });
+  return user;
+}

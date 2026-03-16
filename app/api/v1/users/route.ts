@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { runInTransaction } from "@/lib/db/transaction";
 import { createUser } from "@/lib/db/users";
 import { getRequestContext } from "@/lib/api/requestContext";
+import { getSessionUserId } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
   try {
@@ -78,6 +79,7 @@ export async function GET(request: NextRequest) {
         email: u.email,
         name: u.name,
         role: u.role,
+        auth0Id: u.auth0Id,
         createdAt: u.createdAt.toISOString(),
         updatedAt: u.updatedAt.toISOString(),
         createdById: u.createdById,
@@ -94,6 +96,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(
         { error: "Base de datos no disponible. Comprueba DATABASE_URL y que la DB exista (pnpm db:migrate)." },
         { status: 503 }
+      );
+    }
+    if (code === "P2022") {
+      return NextResponse.json(
+        { error: "El esquema de la base de datos no coincide con el modelo User. Ejecuta: pnpm prisma migrate deploy" },
+        { status: 500 }
       );
     }
     return NextResponse.json(
@@ -114,8 +122,9 @@ export async function POST(request: NextRequest) {
       );
     }
     const { ip, userAgent } = getRequestContext(request);
+    const auditUserId = await getSessionUserId(request);
     const user = await runInTransaction((tx) =>
-      createUser(tx, { email: email.trim(), name: name ?? null, role }, { ip: ip ?? undefined, userAgent: userAgent ?? undefined })
+      createUser(tx, { email: email.trim(), name: name ?? null, role }, { auditUserId: auditUserId ?? undefined, ip: ip ?? undefined, userAgent: userAgent ?? undefined })
     );
     return NextResponse.json(user, { status: 201 });
   } catch (e) {
@@ -131,6 +140,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "Base de datos no disponible. Comprueba DATABASE_URL y que la DB exista (pnpm db:migrate)." },
         { status: 503 }
+      );
+    }
+    if (code === "P2022") {
+      return NextResponse.json(
+        { error: "El esquema de la base de datos no coincide con el modelo User. Ejecuta: pnpm prisma migrate deploy" },
+        { status: 500 }
       );
     }
     return NextResponse.json(

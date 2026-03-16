@@ -11,6 +11,8 @@ import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import Avatar from "@mui/material/Avatar";
 import SettingsIcon from "@mui/icons-material/Settings";
+import LogoutIcon from "@mui/icons-material/Logout";
+import { signOut, useSession } from "next-auth/react";
 import { ThemeModeToggle } from "@/components/molecules/ThemeModeToggle";
 import { ToneSelector } from "@/components/molecules/ToneSelector";
 
@@ -18,8 +20,11 @@ import { ToneSelector } from "@/components/molecules/ToneSelector";
  * Menú de cuenta: avatar como trigger, dentro configuración de tono y tema.
  */
 export function AccountMenu() {
+  const { data: session } = useSession();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
+  const displayName = session?.user?.name ?? session?.user?.email ?? "Usuario";
+  const initial = (displayName as string).charAt(0).toUpperCase();
 
   const handleOpen = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorEl(event.currentTarget);
@@ -40,10 +45,11 @@ export function AccountMenu() {
         sx={{ p: 0.5 }}
       >
         <Avatar
+          src={session?.user?.image ?? undefined}
           sx={{ width: 36, height: 36, bgcolor: "primary.main", fontSize: "0.9rem" }}
           aria-hidden
         >
-          U
+          {initial}
         </Avatar>
       </IconButton>
       <Menu
@@ -82,9 +88,26 @@ export function AccountMenu() {
             Cuenta
           </Typography>
           <Typography variant="body2" fontWeight={500}>
-            Usuario
+            {displayName}
           </Typography>
+          {session?.user?.email && (
+            <Typography variant="caption" color="text.secondary" display="block">
+              {session.user.email}
+            </Typography>
+          )}
         </Box>
+        <Divider />
+        <MenuItem
+          onClick={() => {
+            handleClose();
+            signOut({ callbackUrl: "/auth/signin" });
+          }}
+        >
+          <ListItemIcon>
+            <LogoutIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText primary="Cerrar sesión" />
+        </MenuItem>
         <Divider />
         <Box sx={{ px: 2, py: 1.5 }}>
           <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>

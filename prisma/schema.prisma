@@ -21,6 +21,7 @@ model User {
   email       String    @unique
   name        String?
   role        String    @default("Viewer") // Admin | Editor | Viewer | Guest
+  auth0Id     String?   @unique // id en Auth0 (sub); null = aún no tiene cuenta Auth0
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   createdById String?
@@ -32,6 +33,7 @@ model User {
   updatedUsers User[]   @relation("UpdatedBy")
 
   @@index([email])
+  @@index([auth0Id])
   @@index([createdAt])
   @@index([deleted])
   @@schema("public")
