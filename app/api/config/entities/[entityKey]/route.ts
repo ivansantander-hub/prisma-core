@@ -60,6 +60,7 @@ export async function GET(
       createEnabled: merged.createEnabled,
       editEnabled: merged.editEnabled,
       deleteEnabled: merged.deleteEnabled,
+      inlineEditEnabled: merged.inlineEditEnabled ?? false,
       softDeleteEnabled: merged.softDeleteEnabled ?? false,
       softDeleteField: merged.softDeleteField ?? null,
       columns,
@@ -85,6 +86,7 @@ export async function PATCH(
       createEnabled: boolean;
       editEnabled: boolean;
       deleteEnabled: boolean;
+      inlineEditEnabled: boolean;
       softDeleteEnabled: boolean;
       softDeleteField: string | null;
     }>;
@@ -111,6 +113,7 @@ export async function PATCH(
         ...(body.createEnabled != null && { createEnabled: body.createEnabled }),
         ...(body.editEnabled != null && { editEnabled: body.editEnabled }),
         ...(body.deleteEnabled != null && { deleteEnabled: body.deleteEnabled }),
+        ...(body.inlineEditEnabled != null && { inlineEditEnabled: body.inlineEditEnabled }),
         ...(body.softDeleteEnabled != null && { softDeleteEnabled: body.softDeleteEnabled }),
         ...(body.softDeleteField !== undefined && { softDeleteField: body.softDeleteField }),
       },

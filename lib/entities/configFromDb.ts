@@ -36,6 +36,7 @@ export type EntityConfigDto = {
   createEnabled: boolean;
   editEnabled: boolean;
   deleteEnabled: boolean;
+  inlineEditEnabled?: boolean;
   softDeleteEnabled?: boolean;
   softDeleteField?: string | null;
   createFields: unknown;
@@ -98,6 +99,7 @@ export async function getEntityConfigFromDb(
     createEnabled: entity.createEnabled,
     editEnabled: entity.editEnabled,
     deleteEnabled: entity.deleteEnabled,
+    inlineEditEnabled: entity.inlineEditEnabled,
     softDeleteEnabled: entity.softDeleteEnabled,
     softDeleteField: entity.softDeleteField,
     createFields: entity.createFields,
@@ -220,6 +222,7 @@ export function mergeEntityConfigWithRegistry(
     createEnabled: dto.createEnabled,
     editEnabled: dto.editEnabled,
     deleteEnabled: dto.deleteEnabled,
+    inlineEditEnabled: dto.inlineEditEnabled ?? false,
     softDeleteEnabled: dto.softDeleteEnabled ?? !!registryConfig.softDeleteField,
     softDeleteField: dto.softDeleteField ?? registryConfig.softDeleteField,
     columns: columnsFromDto.length > 0 ? columnsFromDto : registryConfig.columns,

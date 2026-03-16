@@ -4,7 +4,7 @@ import { runInTransaction } from "@/lib/db/transaction";
 import { updateUser, deleteUser } from "@/lib/db/users";
 import { getRequestContext } from "@/lib/api/requestContext";
 import { getSessionUserId } from "@/lib/auth";
-import { blockAuth0User } from "@/lib/auth0-management";
+import { blockAuth0User, updateAuth0User } from "@/lib/auth0-management";
 
 export async function GET(
   _request: NextRequest,
@@ -40,12 +40,31 @@ export async function PATCH(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, role } = body as { name?: string; role?: string };
+    const { email, name, role } = body as { email?: string; name?: string; role?: string };
     const { ip, userAgent } = getRequestContext(request);
     const auditUserId = await getSessionUserId(request);
     const user = await runInTransaction((tx) =>
-      updateUser(tx, id, { name, role }, { auditUserId: auditUserId ?? undefined, ip: ip ?? undefined, userAgent: userAgent ?? undefined })
+      updateUser(tx, id, { email, name, role }, { auditUserId: auditUserId ?? undefined, ip: ip ?? undefined, userAgent: userAgent ?? undefined })
     );
+    if (user.auth0Id && (email !== undefined || name !== undefined)) {
+      try {
+        await updateAuth0User(user.auth0Id, {
+          ...(email !== undefined && { email: user.email }),
+          ...(name !== undefined && { name: user.name }),
+        });
+      } catch (e) {
+        console.error("Auth0 update user after PATCH:", e);
+        return NextResponse.json(
+          {
+            error:
+              e instanceof Error
+                ? e.message
+                : "Usuario actualizado en la app pero no se pudo actualizar en Auth0. Revisa AUTH0_M2M_* y scope update:users.",
+          },
+          { status: 500 }
+        );
+      }
+    }
     return NextResponse.json(user);
   } catch (e) {
     console.error(e);

@@ -40,7 +40,7 @@ export function EntityCrudView({
   onConfigSaved,
   viewOnly = false,
 }: EntityCrudViewProps) {
-  const [gridKey, setGridKey] = React.useState(0);
+  const [refreshTrigger, setRefreshTrigger] = React.useState(0);
   const [createOpen, setCreateOpen] = React.useState(false);
   const [editRow, setEditRow] = React.useState<Record<string, unknown> | null>(null);
   const [deleteRow, setDeleteRow] = React.useState<Record<string, unknown> | null>(null);
@@ -49,7 +49,8 @@ export function EntityCrudView({
   const [createAuth0LoadingId, setCreateAuth0LoadingId] = useState<string | null>(null);
   const [reactivateLoadingId, setReactivateLoadingId] = useState<string | null>(null);
 
-  const refreshGrid = React.useCallback(() => setGridKey((k) => k + 1), []);
+  /** Refresca solo los datos de la página actual (no remonta el grid). */
+  const refreshGrid = React.useCallback(() => setRefreshTrigger((t) => t + 1), []);
 
   const handleReactivate = React.useCallback(
     async (userId: string) => {
@@ -91,8 +92,47 @@ export function EntityCrudView({
 
   const showActions = !viewOnly && (config.editEnabled || config.deleteEnabled || !!config.entityTypeForAudit);
 
+  const editableFieldSet = React.useMemo(
+    () => new Set(config.editFields.map((f) => f.name)),
+    [config.editFields]
+  );
+
+  const processRowUpdate = React.useCallback(
+    async (newRow: Record<string, unknown>, oldRow: Record<string, unknown>) => {
+      const id = newRow.id != null ? String(newRow.id) : "";
+      if (id === "") throw new Error("Sin id");
+      const payload: Record<string, unknown> = {};
+      for (const f of config.editFields) {
+        const name = f.name;
+        if (newRow[name] !== oldRow[name]) payload[name] = newRow[name];
+      }
+      if (Object.keys(payload).length === 0) return newRow;
+      const res = await fetch(`${config.apiUrl}/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error((data as { error?: string }).error ?? "Error al actualizar");
+      }
+      const updated = (await res.json()) as Record<string, unknown>;
+      return updated;
+    },
+    [config.apiUrl, config.editFields]
+  );
+
   const columns: GridColDef[] = React.useMemo(() => {
-    const list = [...config.columns];
+    const list = config.columns.map((col) => {
+      if (config.inlineEditEnabled && editableFieldSet.has(col.field as string)) {
+        return {
+          ...col,
+          editable: (params: { row: Record<string, unknown> }) =>
+            config.isRowInlineEditable?.(params.row) !== false,
+        };
+      }
+      return col;
+    });
     if (showActions) {
       const actionsCol: GridColDef = {
         field: "actions",
@@ -189,6 +229,9 @@ export function EntityCrudView({
     config.entityTypeForAudit,
     config.editEnabled,
     config.deleteEnabled,
+    config.inlineEditEnabled,
+    config.isRowInlineEditable,
+    editableFieldSet,
     showActions,
     createAuth0LoadingId,
     handleCreateAuth0Account,
@@ -245,7 +288,6 @@ export function EntityCrudView({
       </Box>
       <Box sx={{ flex: 1, minHeight: 0 }}>
         <ServerDataGrid
-          key={gridKey}
           columns={columns}
           apiUrl={config.apiUrl}
           height="100%"
@@ -255,6 +297,12 @@ export function EntityCrudView({
           exportExcelUrl={config.exportUrl}
           includeDeleted={!viewOnly && !!config.softDeleteField}
           deletedRowField={config.softDeleteField}
+          refreshTrigger={refreshTrigger}
+          processRowUpdate={
+            !viewOnly && config.inlineEditEnabled && config.editEnabled
+              ? (processRowUpdate as (newRow: Record<string, unknown>, oldRow: Record<string, unknown>) => Promise<Record<string, unknown>>)
+              : undefined
+          }
         />
       </Box>
 
@@ -306,6 +354,7 @@ export function EntityCrudView({
           createEnabled={config.createEnabled}
           editEnabled={config.editEnabled}
           deleteEnabled={config.deleteEnabled}
+          inlineEditEnabled={config.inlineEditEnabled ?? false}
           softDeleteEnabled={config.softDeleteEnabled ?? false}
           softDeleteField={config.softDeleteField ?? ""}
           columns={configColumns}

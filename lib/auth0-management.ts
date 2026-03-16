@@ -99,3 +99,36 @@ export async function unblockAuth0User(auth0UserId: string): Promise<void> {
     throw new Error(`Auth0 desbloquear usuario: ${parseAuth0Error(res.status, text)}`);
   }
 }
+
+/**
+ * Actualiza perfil del usuario en Auth0 (email, name).
+ * Útil cuando se edita el usuario en la app y tiene cuenta Auth0.
+ * @param auth0UserId - ID del usuario en Auth0 (ej. auth0|xxx).
+ */
+export async function updateAuth0User(
+  auth0UserId: string,
+  patch: { email?: string; name?: string | null }
+): Promise<void> {
+  const body: { email?: string; name?: string; email_verified?: boolean } = {};
+  if (patch.email !== undefined) {
+    body.email = patch.email.trim();
+    body.email_verified = false;
+  }
+  if (patch.name !== undefined) {
+    body.name = patch.name?.trim() ?? patch.name ?? "";
+  }
+  if (Object.keys(body).length === 0) return;
+  const token = await getAuth0ManagementToken();
+  const res = await fetch(`${AUTH0_ISSUER}/api/v2/users/${encodeURIComponent(auth0UserId)}`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  if (!res.ok) {
+    throw new Error(`Auth0 actualizar usuario: ${parseAuth0Error(res.status, text)}`);
+  }
+}

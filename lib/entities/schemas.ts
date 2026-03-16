@@ -14,6 +14,7 @@ export const userCreateSchema = z.object({
 });
 
 export const userUpdateSchema = z.object({
+  email: z.string().min(1, "Email requerido").email("Email no válido").optional(),
   name: z.string().optional().nullable(),
   role: z.enum(ROLES).optional(),
 });

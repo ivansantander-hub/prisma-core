@@ -35,6 +35,7 @@ const entityRegistryManual: Record<string, EntityConfig> = {
       },
     ],
     editFields: [
+      { name: "email", label: "Email", type: "email", required: true },
       { name: "name", label: "Nombre", type: "text" },
       {
         name: "role",
@@ -53,6 +54,7 @@ const entityRegistryManual: Record<string, EntityConfig> = {
     },
     softDeleteField: "deleted",
     entityTypeForAudit: "User",
+    isRowInlineEditable: (row) => row.deleted !== true,
     columns: [
       { field: "id", headerName: "ID", width: 120 },
       { field: "email", headerName: "Email", flex: 1, minWidth: 200 },

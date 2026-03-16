@@ -28,6 +28,7 @@ export interface EntityConfigModalProps {
   createEnabled: boolean;
   editEnabled: boolean;
   deleteEnabled: boolean;
+  inlineEditEnabled: boolean;
   softDeleteEnabled: boolean;
   softDeleteField: string;
   columns: ColumnConfigDto[];
@@ -42,6 +43,7 @@ export function EntityConfigModal({
   createEnabled: initialCreateEnabled,
   editEnabled: initialEditEnabled,
   deleteEnabled: initialDeleteEnabled,
+  inlineEditEnabled: initialInlineEditEnabled,
   softDeleteEnabled: initialSoftDeleteEnabled,
   softDeleteField: initialSoftDeleteField,
   columns: initialColumns,
@@ -53,6 +55,7 @@ export function EntityConfigModal({
   const [createEnabled, setCreateEnabled] = React.useState(initialCreateEnabled);
   const [editEnabled, setEditEnabled] = React.useState(initialEditEnabled);
   const [deleteEnabled, setDeleteEnabled] = React.useState(initialDeleteEnabled);
+  const [inlineEditEnabled, setInlineEditEnabled] = React.useState(initialInlineEditEnabled);
   const [softDeleteEnabled, setSoftDeleteEnabled] = React.useState(initialSoftDeleteEnabled);
   const [softDeleteField, setSoftDeleteField] = React.useState(initialSoftDeleteField || "deleted");
   const [columns, setColumns] = React.useState<ColumnConfigDto[]>(initialColumns);
@@ -64,10 +67,11 @@ export function EntityConfigModal({
     setCreateEnabled(initialCreateEnabled);
     setEditEnabled(initialEditEnabled);
     setDeleteEnabled(initialDeleteEnabled);
+    setInlineEditEnabled(initialInlineEditEnabled);
     setSoftDeleteEnabled(initialSoftDeleteEnabled);
     setSoftDeleteField(initialSoftDeleteField || "deleted");
     setColumns(initialColumns);
-  }, [initialTitle, initialCreateEnabled, initialEditEnabled, initialDeleteEnabled, initialSoftDeleteEnabled, initialSoftDeleteField, initialColumns, open]);
+  }, [initialTitle, initialCreateEnabled, initialEditEnabled, initialDeleteEnabled, initialInlineEditEnabled, initialSoftDeleteEnabled, initialSoftDeleteField, initialColumns, open]);
 
   const handleColumnChange = (field: string, patch: Partial<ColumnConfigDto>) => {
     setColumns((prev) =>
@@ -100,6 +104,7 @@ export function EntityConfigModal({
           createEnabled,
           editEnabled,
           deleteEnabled,
+          inlineEditEnabled,
           softDeleteEnabled,
           softDeleteField: softDeleteEnabled ? (softDeleteField.trim() || "deleted") : null,
         }),
@@ -196,6 +201,15 @@ export function EntityConfigModal({
                   />
                 }
                 label="Permitir eliminar"
+              />
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={inlineEditEnabled}
+                    onChange={(e) => setInlineEditEnabled(e.target.checked)}
+                  />
+                }
+                label="Edición inline (editar celdas en la grilla)"
               />
               <Box sx={{ mt: 1, pt: 1, borderTop: 1, borderColor: "divider" }}>
                 <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>

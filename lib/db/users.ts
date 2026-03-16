@@ -30,6 +30,7 @@ export type CreateUserInput = {
 };
 
 export type UpdateUserInput = {
+  email?: string;
   name?: string | null;
   role?: string;
 };
@@ -98,9 +99,21 @@ export async function updateUser(
 ): Promise<User> {
   const previous = await tx.user.findUnique({ where: { id } });
   if (!previous) throw new Error("User not found");
+  if (input.email !== undefined) {
+    const email = input.email.trim();
+    const existing = await tx.user.findFirst({
+      where: {
+        email,
+        id: { not: id },
+        [SOFT_DELETE_FIELD]: false,
+      },
+    });
+    if (existing) throw new Error("Ya existe un usuario con ese email");
+  }
   const user = await tx.user.update({
     where: { id },
     data: {
+      ...(input.email !== undefined && { email: input.email.trim() }),
       ...(input.name !== undefined && { name: input.name }),
       ...(input.role !== undefined && { role: input.role }),
       updatedById: options?.auditUserId ?? null,

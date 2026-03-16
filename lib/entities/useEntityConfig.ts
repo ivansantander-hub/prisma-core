@@ -47,6 +47,7 @@ export type EntityConfigResponse = {
   createEnabled: boolean;
   editEnabled: boolean;
   deleteEnabled: boolean;
+  inlineEditEnabled?: boolean;
   softDeleteEnabled?: boolean;
   softDeleteField?: string | null;
   columns: ColumnConfigDto[];
@@ -84,6 +85,7 @@ function mergeApiResponseWithRegistry(
     createEnabled: response.createEnabled,
     editEnabled: response.editEnabled,
     deleteEnabled: response.deleteEnabled,
+    inlineEditEnabled: response.inlineEditEnabled ?? false,
     softDeleteEnabled: response.softDeleteEnabled ?? !!registry.softDeleteField,
     softDeleteField: response.softDeleteField ?? registry.softDeleteField,
     columns: columns.length > 0 ? columns : registry.columns,

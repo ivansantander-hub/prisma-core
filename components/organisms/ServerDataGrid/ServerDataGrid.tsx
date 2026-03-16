@@ -37,6 +37,10 @@ export interface ServerDataGridProps<R extends GridValidRowModel = GridValidRowM
   includeDeleted?: boolean;
   /** Nombre del campo booleano que indica fila eliminada (ej. "deleted"). Esas filas se muestran sombreadas. */
   deletedRowField?: string;
+  /** Al confirmar edición inline, se llama con (newRow, oldRow). Debe devolver la fila actualizada (o rechazar con throw). */
+  processRowUpdate?: (newRow: R, oldRow: R) => Promise<R>;
+  /** Cuando cambia, se refetch la página actual sin remontar el grid (evita recarga completa). */
+  refreshTrigger?: number;
 }
 
 /**
@@ -53,6 +57,8 @@ export function ServerDataGrid<R extends GridValidRowModel = GridValidRowModel>(
   exportExcelUrl = `${apiUrl.replace(/\/$/, "")}/export`,
   includeDeleted = false,
   deletedRowField,
+  processRowUpdate,
+  refreshTrigger,
 }: ServerDataGridProps<R>) {
   const [quickFilter, setQuickFilter] = React.useState("");
   const apiRef = useGridApiRef();
@@ -110,7 +116,7 @@ export function ServerDataGrid<R extends GridValidRowModel = GridValidRowModel>(
     [apiUrl, quickFilter, includeDeleted]
   );
 
-  // Disparar carga inicial y al cambiar búsqueda; el grid puede no llamar getRows al montar
+  // Disparar carga inicial, búsqueda o refresh externo; sin remontar el grid
   React.useEffect(() => {
     const t = setTimeout(() => {
       const api = apiRef.current;
@@ -119,7 +125,7 @@ export function ServerDataGrid<R extends GridValidRowModel = GridValidRowModel>(
       }
     }, 0);
     return () => clearTimeout(t);
-  }, [quickFilter, includeDeleted]);
+  }, [quickFilter, includeDeleted, refreshTrigger]);
 
   const getExportParams = React.useCallback(() => {
     const api = apiRef.current as unknown as {
@@ -177,6 +183,10 @@ export function ServerDataGrid<R extends GridValidRowModel = GridValidRowModel>(
           }}
           disableRowSelectionOnClick
           autoHeight={false}
+          processRowUpdate={processRowUpdate}
+          onProcessRowUpdateError={(err) => {
+            console.error("[ServerDataGrid] processRowUpdate error:", err);
+          }}
           onDataSourceError={(err) => {
             console.error("[ServerDataGrid] dataSource error:", err);
           }}
