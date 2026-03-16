@@ -1,0 +1,32 @@
+{
+  "entities": [
+    {
+      "model": "User",
+      "entityKey": "users",
+      "apiPath": "/api/v1/users",
+      "title": "Usuarios",
+      "createEnabled": true,
+      "editEnabled": true,
+      "deleteEnabled": true,
+      "softDeleteField": "deleted"
+    },
+    {
+      "model": "PrismaCoreAuditLog",
+      "entityKey": "audit-logs",
+      "apiPath": "/api/v1/audit-logs",
+      "title": "Audit logs",
+      "createEnabled": false,
+      "editEnabled": false,
+      "deleteEnabled": false
+    },
+    {
+      "model": "Task",
+      "entityKey": "tasks",
+      "apiPath": "/api/v1/tasks",
+      "title": "Tareas",
+      "createEnabled": true,
+      "editEnabled": true,
+      "deleteEnabled": true
+    }
+  ]
+}

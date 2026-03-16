@@ -53,12 +53,18 @@ export function EntityCreateModal({
       setError(getZodFirstMessage(parsed.error));
       return;
     }
+    // Si el schema es vacío (p. ej. entidades generadas con emptySchema), Zod devuelve data: {}.
+    // En ese caso enviamos el payload construido desde el formulario.
+    const body =
+      Object.keys(parsed.data as object).length === 0 && Object.keys(payload).length > 0
+        ? payload
+        : parsed.data;
     setLoading(true);
     try {
       const res = await fetch(config.apiUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed.data),
+        body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!res.ok) {

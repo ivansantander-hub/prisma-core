@@ -1,18 +1,19 @@
 /**
- * Registro de entidades: una entrada por recurso (Prisma model o recurso API).
- * El mismo componente EntityCrudView usa este registro; un futuro CLI puede generarlo desde el schema.
+ * Registro de entidades: generado (sync) + manual (users, audit-logs, grid).
+ * pnpm sync genera registry.generated.ts; las entradas manuales tienen prioridad.
  */
 
 import { z } from "zod";
 import type { EntityConfig } from "./types";
 import { userCreateSchema, userUpdateSchema } from "./schemas";
+import { entityRegistryGenerated } from "./registry.generated";
 
 const emptySchema = z.object({});
 
 const dateTimeFormatter = (value: unknown) =>
   value ? new Date(value as string).toLocaleString() : "";
 
-export const entityRegistry: Record<string, EntityConfig> = {
+const entityRegistryManual: Record<string, EntityConfig> = {
   users: {
     key: "users",
     title: "Usuarios",
@@ -136,6 +137,11 @@ export const entityRegistry: Record<string, EntityConfig> = {
       },
     ],
   },
+};
+
+export const entityRegistry: Record<string, EntityConfig> = {
+  ...entityRegistryGenerated,
+  ...entityRegistryManual,
 };
 
 export function getEntityConfig(entityKey: string): EntityConfig | null {

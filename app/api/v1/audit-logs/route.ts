@@ -1,12 +1,8 @@
-/**
- * API server-side para DataGrid de audit logs.
- * Query params: page, pageSize, sort (JSON), filter (JSON), search.
- * Respuesta: { rows, rowCount }
- */
-
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@/generated/client";
 import { prisma } from "@/lib/db";
+import { runInTransaction } from "@/lib/db/transaction";
+import { getRequestContext } from "@/lib/api/requestContext";
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,60 +15,65 @@ export async function GET(request: NextRequest) {
     const sortParam = searchParams.get("sort");
     const filterParam = searchParams.get("filter");
     const search = (searchParams.get("search") ?? "").trim().toLowerCase();
+    const includeDeleted = searchParams.get("includeDeleted") === "true";
 
     const where: Prisma.PrismaCoreAuditLogWhereInput = {};
-    const entityType = searchParams.get("entityType")?.trim();
-    const entityId = searchParams.get("entityId")?.trim();
-    if (entityType) where.entityType = entityType;
-    if (entityId) where.entityId = entityId;
 
     if (search) {
       where.OR = [
-        { action: { contains: search, mode: "insensitive" } },
-        { entityType: { contains: search, mode: "insensitive" } },
-        { entityId: { contains: search, mode: "insensitive" } },
+        { id: { contains: search, mode: "insensitive" } },
+                { action: { contains: search, mode: "insensitive" } },
+                { entityType: { contains: search, mode: "insensitive" } },
+                { entityId: { contains: search, mode: "insensitive" } },
+                { userId: { contains: search, mode: "insensitive" } },
+                { ip: { contains: search, mode: "insensitive" } },
+                { userAgent: { contains: search, mode: "insensitive" } }
       ];
     }
-
     if (filterParam) {
       try {
-        const items = JSON.parse(filterParam) as Array<{
-          field: string;
-          operator: string;
-          value?: unknown;
-        }>;
+        const items = JSON.parse(filterParam) as Array<{ field: string; operator: string; value?: unknown }>;
         for (const item of items) {
           if (item.value == null || item.value === "") continue;
           if (typeof item.value === "object") continue;
           const v = String(item.value);
-          if (item.field === "action")
-            where.action = item.operator === "equals" ? v : { contains: v, mode: "insensitive" };
-          if (item.field === "entityType")
-            where.entityType = item.operator === "equals" ? v : { contains: v, mode: "insensitive" };
+          if (item.field === "id") where.id = item.operator === "equals" ? v : { contains: v, mode: "insensitive" };
+          if (item.field === "action") where.action = item.operator === "equals" ? v : { contains: v, mode: "insensitive" };
+          if (item.field === "entityType") where.entityType = item.operator === "equals" ? v : { contains: v, mode: "insensitive" };
+          if (item.field === "entityId") where.entityId = item.operator === "equals" ? v : { contains: v, mode: "insensitive" };
+          if (item.field === "userId") where.userId = item.operator === "equals" ? v : { contains: v, mode: "insensitive" };
+          if (item.field === "ip") where.ip = item.operator === "equals" ? v : { contains: v, mode: "insensitive" };
+          if (item.field === "userAgent") where.userAgent = item.operator === "equals" ? v : { contains: v, mode: "insensitive" };
         }
       } catch {
-        // ignore invalid filter
+        // ignore
       }
     }
 
-    type OrderByItem = { action?: "asc" | "desc"; entityType?: "asc" | "desc"; entityId?: "asc" | "desc"; userId?: "asc" | "desc"; createdAt?: "asc" | "desc" };
+    type OrderByItem = { id?: "asc" | "desc"; action?: "asc" | "desc"; entityType?: "asc" | "desc"; entityId?: "asc" | "desc"; userId?: "asc" | "desc"; oldValues?: "asc" | "desc"; newValues?: "asc" | "desc"; metadata?: "asc" | "desc"; ip?: "asc" | "desc"; userAgent?: "asc" | "desc"; createdAt?: "asc" | "desc" };
     const orderBy: OrderByItem[] = [];
     if (sortParam) {
       try {
         const sortItems = JSON.parse(sortParam) as Array<{ field: string; sort: string }>;
         for (const { field, sort } of sortItems) {
           const dir = sort === "asc" ? "asc" : "desc";
-          if (field === "action") orderBy.push({ action: dir });
+          if (field === "id") orderBy.push({ id: dir });
+          else if (field === "action") orderBy.push({ action: dir });
           else if (field === "entityType") orderBy.push({ entityType: dir });
           else if (field === "entityId") orderBy.push({ entityId: dir });
           else if (field === "userId") orderBy.push({ userId: dir });
+          else if (field === "oldValues") orderBy.push({ oldValues: dir });
+          else if (field === "newValues") orderBy.push({ newValues: dir });
+          else if (field === "metadata") orderBy.push({ metadata: dir });
+          else if (field === "ip") orderBy.push({ ip: dir });
+          else if (field === "userAgent") orderBy.push({ userAgent: dir });
           else if (field === "createdAt") orderBy.push({ createdAt: dir });
         }
       } catch {
         // ignore
       }
     }
-    if (orderBy.length === 0) orderBy.push({ createdAt: "desc" });
+    if (orderBy.length === 0) orderBy.push({ createdAt: "desc" } as OrderByItem);
 
     const [rows, rowCount] = await Promise.all([
       prisma.prismaCoreAuditLog.findMany({
@@ -85,18 +86,18 @@ export async function GET(request: NextRequest) {
     ]);
 
     const serialized = {
-      rows: rows.map((r) => ({
-        id: r.id,
-        action: r.action,
-        entityType: r.entityType,
-        entityId: r.entityId,
-        userId: r.userId,
-        oldValues: r.oldValues,
-        newValues: r.newValues,
-        metadata: r.metadata,
-        ip: r.ip,
-        userAgent: r.userAgent,
-        createdAt: r.createdAt.toISOString(),
+      rows: rows.map((row) => ({
+        id: row.id,
+        action: row.action,
+        entityType: row.entityType,
+        entityId: row.entityId,
+        userId: row.userId,
+        oldValues: row.oldValues,
+        newValues: row.newValues,
+        metadata: row.metadata,
+        ip: row.ip,
+        userAgent: row.userAgent,
+        createdAt: row.createdAt.toISOString()
       })),
       rowCount: Number(rowCount),
     };
@@ -111,8 +112,9 @@ export async function GET(request: NextRequest) {
       );
     }
     return NextResponse.json(
-      { error: "Error al listar audit logs" },
+      { error: "Error al listar" },
       { status: 500 }
     );
   }
 }
+

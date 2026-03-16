@@ -15,10 +15,9 @@ import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import DashboardRoundedIcon from "@mui/icons-material/DashboardRounded";
 import TableChartRoundedIcon from "@mui/icons-material/TableChartRounded";
-import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
-import PeopleRoundedIcon from "@mui/icons-material/PeopleRounded";
 import ChevronLeftRoundedIcon from "@mui/icons-material/ChevronLeftRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
+import { entityNavItems } from "./sidebarNav.generated";
 
 const SIDEBAR_WIDTH = 260;
 export const SIDEBAR_WIDTH_COLLAPSED = 72;
@@ -26,9 +25,11 @@ const SIDEBAR_WIDTH_MOBILE = 280;
 
 const navItems = [
   { label: "Dashboard", href: "/", icon: <DashboardRoundedIcon /> },
-  { label: "Usuarios", href: "/users", icon: <PeopleRoundedIcon /> },
-  { label: "DataGrid", href: "/grid", icon: <TableChartRoundedIcon /> },
-  { label: "Audit logs", href: "/audit-logs", icon: <HistoryRoundedIcon /> },
+  ...entityNavItems.map((item) => ({
+    label: item.label,
+    href: item.href,
+    icon: <TableChartRoundedIcon />,
+  })),
 ];
 
 interface SidebarProps {

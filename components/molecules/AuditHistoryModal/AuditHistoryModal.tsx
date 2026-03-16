@@ -272,7 +272,7 @@ export function AuditHistoryModal({
                         boxShadow: (t) =>
                           t.palette.mode === "dark"
                             ? `0 0 0 3px ${t.palette.background.paper}`
-                            : `0 2px 8px ${t.palette[color].main}40`,
+                            : `0 2px 8px ${color === "default" ? (t.palette.grey as unknown as { main: string }).main : (t.palette as unknown as Record<string, { main: string }>)[color]?.main ?? (t.palette.grey as unknown as { main: string }).main}40`,
                         zIndex: 1,
                       }}
                     >

@@ -16,7 +16,7 @@ export default function EntityPage() {
     return (
       <Box sx={{ p: 2 }}>
         <Typography color="text.secondary">
-          Entidad no encontrada. Rutas: users, audit-logs, grid.
+          Entidad no encontrada. Comprueba la URL o el menú.
         </Typography>
       </Box>
     );
@@ -35,7 +35,7 @@ export default function EntityPage() {
       <Box sx={{ p: 2 }}>
         <Typography color="error">{error ?? "Entidad no encontrada."}</Typography>
         <Typography color="text.secondary" sx={{ mt: 1 }}>
-          Rutas: users, audit-logs, grid.
+          Usa el menú lateral para ir a una entidad.
         </Typography>
       </Box>
     );

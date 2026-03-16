@@ -38,6 +38,21 @@ model User {
 }
 
 // ---------------------------------------------------------------------------
+// Tareas (entidad de prueba para sync).
+// ---------------------------------------------------------------------------
+model Task {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  done        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([createdAt])
+  @@schema("public")
+}
+
+// ---------------------------------------------------------------------------
 // Nucleo: audit logs — schema prisma_core, modelo con prefijo.
 // ---------------------------------------------------------------------------
 model PrismaCoreAuditLog {
