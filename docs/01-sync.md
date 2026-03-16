@@ -1,6 +1,6 @@
 # Comando sync
 
-El comando **sync** es el punto de entrada para generar backend, registro de entidades y navegación del sidebar a partir del schema de Prisma y de `prisma-core.sync.config.json`.
+El comando **sync** es el punto de entrada para **prune** (limpiar entidades eliminadas del schema) y para generar backend, registro de entidades y navegación del sidebar a partir del schema de Prisma y de `prisma-core.sync.config.json`.
 
 ## Uso
 
@@ -25,9 +25,13 @@ pnpm sync tasks --force
 
 ## Orden de ejecución
 
-Sync ejecuta tres pasos en este orden:
+Sync ejecuta cuatro pasos en este orden:
 
-1. **Backend** — `scripts/generators/backend/generate.ts`
+1. **Prune** — `scripts/generators/prune/generate.ts`
+   - Compara el schema con el config y elimina del proyecto todo lo que corresponda a modelos que ya no existen en el schema: borra `lib/db/{entityKey}.ts`, la carpeta `app/api/v1/{entityKey}/`, la entrada en el config y los registros en `prisma_core.entity_config` (y column_config por CASCADE). Si no hay BD o cliente Prisma, solo limpia archivos y config.
+   - Si no hay entidades que eliminar, no hace cambios y continúa.
+
+2. **Backend** — `scripts/generators/backend/generate.ts`
    - Para cada entidad del config cuyo modelo exista en el schema: escribe `lib/db/{entityKey}.ts` y las rutas en `app/api/v1/{entityKey}/` (list, [id], export).
    - Si se pasa `entityKey` (p. ej. `tasks`), solo se genera esa entidad.
    - Si un archivo de servicio ya existe y no se usa `--force`, se omite esa entidad.
@@ -36,7 +40,7 @@ Sync ejecuta tres pasos en este orden:
    - Genera `lib/entities/registry.generated.ts` con una entrada por cada entidad del config (columnas, createFields, editFields, apiUrl, etc., inferidos del schema).
    - Siempre se regenera el archivo completo (no hay filtro por entidad).
 
-3. **Sidebar** — `scripts/generators/sidebar/generate.ts`
+4. **Sidebar** — `scripts/generators/sidebar/generate.ts`
    - Genera `components/organisms/Sidebar/sidebarNav.generated.ts` con la lista de ítems de navegación (label, href) por entidad, en el orden del config.
    - Siempre se regenera el archivo completo.
 

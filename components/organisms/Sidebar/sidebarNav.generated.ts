@@ -5,6 +5,5 @@
 
 export const entityNavItems = [
   { label: "Usuarios", href: "/users" },
-  { label: "Audit logs", href: "/audit-logs" },
-  { label: "Tareas", href: "/tasks" }
+  { label: "Audit logs", href: "/audit-logs" }
 ];

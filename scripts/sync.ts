@@ -1,8 +1,9 @@
 /**
- * Sync: backend + registro + sidebar desde prisma-core.sync.config.json y schema.
- * 1. Genera backend (lib/db, app/api/v1) por entidad.
- * 2. Si OK, genera registro de entidades (lib/entities/registry.generated.ts).
- * 3. Si OK, genera nav del sidebar (Sidebar/sidebarNav.generated.ts).
+ * Sync: prune + backend + registro + sidebar desde prisma-core.sync.config.json y schema.
+ * 0. Prune: elimina entidades cuyo modelo ya no está en el schema (archivos, config, BD).
+ * 1. Backend: genera lib/db y app/api/v1 por entidad.
+ * 2. Registro: lib/entities/registry.generated.ts.
+ * 3. Sidebar: Sidebar/sidebarNav.generated.ts.
  *
  * Uso: pnpm sync [entityKey] [--force]
  */
@@ -30,8 +31,14 @@ function run(name: string, script: string, args: string[] = []): boolean {
 }
 
 function main(): void {
-  console.log("Sync (backend → registro → sidebar)");
-  console.log("====================================");
+  console.log("Sync (prune → backend → registro → sidebar)");
+  console.log("=============================================");
+
+  if (
+    !run("Prune", path.join(rootDir, "scripts", "generators", "prune", "generate.ts"), [])
+  ) {
+    process.exit(1);
+  }
 
   if (
     !run(

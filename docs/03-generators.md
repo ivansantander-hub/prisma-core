@@ -1,10 +1,33 @@
 # Referencia: generadores
 
-Tres generadores se ejecutan en orden al correr **sync**. Cada uno es un script TypeScript en `scripts/generators/<nombre>/generate.ts`.
+Cuatro generadores se ejecutan en orden al correr **sync**. Cada uno es un script TypeScript en `scripts/generators/<nombre>/generate.ts`.
 
 ---
 
-## 1. Generador de backend
+## 1. Generador Prune
+
+**Ruta:** `scripts/generators/prune/generate.ts`  
+**Documentación detallada:** `scripts/generators/prune/README.md`
+
+Elimina entidades cuyo **modelo ya no existe** en `prisma/schema.prisma`.
+
+### Entradas
+
+- `prisma/schema.prisma` (nombres de modelos).
+- `prisma-core.sync.config.json` (lista de entidades con `model` y `entityKey`).
+
+### Acciones (por entidad a eliminar)
+
+- Borra `lib/db/{entityKey}.ts`.
+- Borra la carpeta `app/api/v1/{entityKey}/` y todo su contenido.
+- Quita la entidad de `prisma-core.sync.config.json`.
+- Borra en BD el registro en `prisma_core.entity_config` con ese `entityKey` (CASCADE elimina `column_config`). Si no hay `.env`, `DATABASE_URL` o cliente generado, se omite la BD.
+
+Se ejecuta **siempre al inicio del sync** para que backend, registro y sidebar no vean entidades obsoletas.
+
+---
+
+## 2. Generador de backend
 
 **Ruta:** `scripts/generators/backend/generate.ts`  
 **Documentación detallada:** `scripts/generators/backend/README.md`
@@ -31,7 +54,7 @@ Tres generadores se ejecutan en orden al correr **sync**. Cada uno es un script 
 
 ---
 
-## 2. Generador de registro
+## 3. Generador de registro
 
 **Ruta:** `scripts/generators/registry/generate.ts`
 
@@ -58,7 +81,7 @@ El archivo se **sobrescribe** en cada ejecución. Las entradas manuales en `lib/
 
 ---
 
-## 3. Generador de sidebar
+## 4. Generador de sidebar
 
 **Ruta:** `scripts/generators/sidebar/generate.ts`
 
@@ -79,6 +102,7 @@ Exporta `entityNavItems`: array de `{ label, href }` en el orden del config (p. 
 Puedes ejecutar un generador sin pasar por sync:
 
 ```bash
+pnpm tsx scripts/generators/prune/generate.ts
 pnpm tsx scripts/generators/backend/generate.ts [entityKey] [--force]
 pnpm tsx scripts/generators/registry/generate.ts
 pnpm tsx scripts/generators/sidebar/generate.ts
